@@ -16,7 +16,7 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ item, onClose, onPickGenre }) {
+export default function Detail({ item, onClose, onPickGenre, owners }) {
   const [rel, setRel] = useState(null);
   const [error, setError] = useState(null);
 
@@ -49,6 +49,9 @@ export default function Detail({ item, onClose, onPickGenre }) {
           {[item.year || rel?.released, item.label, item.format].filter(Boolean).join(' · ')}
           {rel?.country ? ` · ${rel.country}` : ''}
         </p>
+        {owners?.length > 0 && (
+          <p className="detail-owners">Na coleção de {owners.join(' e ')}</p>
+        )}
         {genres.length > 0 && (
           <div className="detail-tags">
             {genres.map((g) => (

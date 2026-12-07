@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadCollection, loadProfile } from './api.js';
+import { loadCollection, loadProfile, loadUsers } from './api.js';
 import Carousel from './components/Carousel.jsx';
 import Dots from './components/Dots.jsx';
 import Grid from './components/Grid.jsx';
 import Detail from './components/Detail.jsx';
 import SortSheet, { SORTS } from './components/SortSheet.jsx';
+import PeopleSheet from './components/PeopleSheet.jsx';
 import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort } from './icons.jsx';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -17,9 +18,12 @@ function readPrefs() {
 
 export default function App() {
   const prefs = useRef(readPrefs()).current;
-  const [items, setItems] = useState(null);
+  const [users, setUsers] = useState(null);
+  const [collections, setCollections] = useState({}); // usuário -> itens | { error }
+  const [profiles, setProfiles] = useState({});
   const [error, setError] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [who, setWho] = useState(prefs.who || 'todos');
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const [view, setView] = useState(prefs.view || 'carousel');
   const [sort, setSort] = useState(prefs.sort || 'added');
   const [genre, setGenre] = useState('todos');
@@ -31,12 +35,48 @@ export default function App() {
   const [open, setOpen] = useState(null);
   const searchRef = useRef(null);
 
-  const load = (force) => {
+  const load = (force, list = users) => {
     setError(null);
-    loadCollection({ force }).then(setItems).catch((e) => setError(e.message));
+    if (force) setCollections({});
+    list.forEach((u) =>
+      loadCollection(u, { force })
+        .then((its) => setCollections((c) => ({ ...c, [u]: its })))
+        .catch((e) => setCollections((c) => ({ ...c, [u]: { error: e.message } })))
+    );
   };
-  useEffect(() => { load(false); loadProfile().then(setProfile); }, []);
-  useEffect(() => { localStorage.setItem('disco:prefs', JSON.stringify({ view, sort })); }, [view, sort]);
+  useEffect(() => {
+    loadUsers()
+      .then((list) => {
+        setUsers(list);
+        load(false, list);
+        list.forEach((u) => loadProfile(u).then((p) => setProfiles((all) => ({ ...all, [u]: p }))));
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+  useEffect(() => { localStorage.setItem('disco:prefs', JSON.stringify({ view, sort, who })); }, [view, sort, who]);
+
+  const nameOf = (u) => profiles[u]?.name?.split(' ')[0] || u;
+  const multi = (users?.length || 0) > 1;
+  const active = !users ? [] : who !== 'todos' && users.includes(who) ? [who] : users;
+  const failed = active.filter((u) => collections[u]?.error);
+  const ready = users && active.every((u) => collections[u]);
+
+  // junta as coleções escolhidas; disco repetido aparece uma vez, com os dois donos
+  const items = useMemo(() => {
+    if (!ready) return null;
+    const byId = new Map();
+    active.forEach((u) => {
+      const its = collections[u];
+      if (!Array.isArray(its)) return;
+      its.forEach((it) => {
+        const prev = byId.get(it.id);
+        if (prev) { if (!prev.owners.includes(u)) prev.owners.push(u); }
+        else byId.set(it.id, { ...it, owners: [u] });
+      });
+    });
+    return [...byId.values()];
+  }, [collections, ready, who, users]);
+  const shownError = error || (ready && failed.length === active.length ? collections[failed[0]].error : null);
   useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
 
   // gêneros ordenados por quantidade
@@ -74,7 +114,7 @@ export default function App() {
     return [...out].sort(by);
   }, [items, genre, decade, query, sort]);
 
-  useEffect(() => { setIndex(0); }, [genre, decade, query, sort]);
+  useEffect(() => { setIndex(0); }, [genre, decade, query, sort, who]);
   const current = list[Math.min(index, list.length - 1)];
 
   const pickGenre = (g) => { setGenre(g); setOpen(null); };
@@ -92,6 +132,7 @@ export default function App() {
             <p className="count">
               {items ? `${list.length} ${list.length === 1 ? 'item' : 'itens'}` : 'carregando…'}
               {items && list.length !== items.length ? ` de ${items.length}` : ''}
+              {multi && <span className="count-who"> · {who === 'todos' ? 'todas as coleções' : nameOf(who)}</span>}
             </p>
           </div>
           <div className="top-actions">
@@ -103,8 +144,17 @@ export default function App() {
             >
               {view === 'carousel' ? <IconGrid /> : <IconCards />}
             </button>
-            <button className="avatar" onClick={() => load(true)} title={`${profile?.username || 'Discogs'} · atualizar coleção`}>
-              {profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <IconDisc size={22} />}
+            <button
+              className={`avatars ${active.length > 1 ? 'is-stack' : ''}`}
+              onClick={() => setPeopleOpen(true)}
+              title={multi ? 'Escolher coleção' : 'Atualizar coleção'}
+              aria-label={multi ? 'Escolher coleção' : 'Atualizar coleção'}
+            >
+              {(active.length ? active : [null]).slice(0, 3).map((u, i) => (
+                <span className="avatar" key={u || i}>
+                  {profiles[u]?.avatar_url ? <img src={profiles[u].avatar_url} alt="" referrerPolicy="no-referrer" /> : <IconDisc size={22} />}
+                </span>
+              ))}
             </button>
           </div>
         </header>
@@ -137,15 +187,18 @@ export default function App() {
         </nav>
 
         <section className={`content content--${view}`}>
-          {error && (
+          {items && failed.length > 0 && !shownError && (
+            <p className="banner">Não consegui carregar a coleção de {failed.map(nameOf).join(' e ')}: {collections[failed[0]].error}</p>
+          )}
+          {shownError && (
             <div className="state">
               <IconDisc size={48} />
               <p>Não foi possível carregar a coleção.</p>
-              <p className="muted">{error}</p>
+              <p className="muted">{shownError}</p>
               <button className="pill" onClick={() => load(true)}>Tentar de novo</button>
             </div>
           )}
-          {!error && !items && (
+          {!shownError && !items && (
             <div className="state">
               <div className="spinner"><IconDisc size={56} /></div>
               <p className="muted">Buscando seus discos no Discogs…</p>
@@ -187,7 +240,19 @@ export default function App() {
         {sheetOpen && (
           <SortSheet sort={sort} setSort={setSort} decades={decades} decade={decade} setDecade={setDecade} onClose={() => setSheetOpen(false)} />
         )}
-        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} />}
+        {peopleOpen && (
+          <PeopleSheet
+            users={users || []}
+            profiles={profiles}
+            collections={collections}
+            who={who}
+            setWho={setWho}
+            nameOf={nameOf}
+            onRefresh={() => { load(true); setPeopleOpen(false); }}
+            onClose={() => setPeopleOpen(false)}
+          />
+        )}
+        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} owners={multi ? open.owners?.map(nameOf) : null} />}
       </main>
     </div>
   );

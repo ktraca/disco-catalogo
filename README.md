@@ -1,55 +1,60 @@
-# Disco · catálogo da coleção do Discogs
+# Disco · catálogo das coleções do Discogs
 
-App web (mobile-first) para navegar pela coleção do Discogs: carrossel de capas em leque com gesto de deslizar, visão em grade, lista de faixas de cada disco, filtro por gênero e década, busca por artista/título/selo e ordenação por artista, título, ano ou data de entrada na coleção.
+App para navegar pelas coleções do Discogs no celular ou no computador: carrossel de capas em leque, visão em grade, lista de faixas de cada disco, filtro por gênero e década, busca por artista, título ou selo, e ordenação por artista, título, ano ou data de entrada na coleção.
 
-## Como funciona
+Dá para ver a coleção de cada pessoa separada ou **todas juntas**: toque nas fotos no canto superior direito para escolher. Discos repetidos aparecem uma vez só, com "Na coleção de Alfredo e Maria" nos detalhes.
+
+## Publicar na Vercel (sem terminal)
+
+1. Entre em <https://vercel.com> com a sua conta do GitHub.
+2. Clique em **Add New… → Project**, escolha o repositório **disco-catalogo** e clique em **Import**.
+3. Antes de clicar em Deploy, abra **Environment Variables** e crie:
+
+   | Name | Value |
+   | --- | --- |
+   | `DISCOGS_TOKEN` | o seu token do Discogs |
+   | `DISCOGS_USERNAME` | `alfredohdutra,masequetto` |
+
+4. Clique em **Deploy**. Em um minuto a Vercel mostra o endereço do app.
+5. No celular, abra o endereço e use **Compartilhar → Adicionar à Tela de Início** para ter um ícone como se fosse um app.
+
+Para trocar algo depois (token novo, outra pessoa): na Vercel, **Settings → Environment Variables**, edite o valor e depois vá em **Deployments → ⋯ → Redeploy**.
+
+### Se a coleção de alguém for privada
+
+O seu token só lê coleções **públicas** de outras pessoas. Se aparecer "Esta coleção é privada":
+
+- **Opção simples:** no Discogs da outra pessoa, vá em **Settings → Privacy** e deixe a coleção pública.
+- **Ou** gere um token na conta dela (<https://www.discogs.com/settings/developers>, botão "Generate new token") e crie na Vercel mais uma variável: `DISCOGS_TOKEN_MASEQUETTO` com esse token. O nome é sempre `DISCOGS_TOKEN_` + o usuário em maiúsculas.
+
+O token é gerado em <https://www.discogs.com/settings/developers>. Se ele vazar, gere outro (o antigo para de funcionar) e atualize a variável na Vercel.
+
+## Como funciona (parte técnica)
 
 - **Front-end:** React + Vite (`src/`).
-- **Proxy do Discogs:** `server/discogs.js`. O navegador só chama `/api/discogs`; o proxy adiciona o token e repassa para `api.discogs.com`. **O token nunca vai para o navegador nem para o repositório.**
-  - Em desenvolvimento o proxy roda dentro do Vite (`vite.config.js`).
-  - Em produção roda como função serverless da Vercel (`api/discogs.js`).
-  - O proxy só aceita três chamadas: a coleção do usuário configurado, um lançamento (`/releases/:id`) e o perfil (sem e-mail).
-- A coleção fica em cache no navegador por 30 minutos e as listas de faixas ficam em cache permanente. Toque no avatar para forçar a atualização da coleção.
+- **Proxy do Discogs:** `server/discogs.js`. O navegador só chama `/api/discogs`; o proxy adiciona o token e repassa para `api.discogs.com`. **Os tokens nunca vão para o navegador nem para o repositório.** Ele só aceita: lista de usuários, coleção de um usuário configurado, um lançamento (`/releases/:id`) e o perfil (sem e-mail).
+  - Na Vercel roda como função serverless (`api/discogs.js`); no computador, dentro do Vite (`vite.config.js`).
+- As coleções ficam em cache no navegador por 30 minutos e as listas de faixas ficam em cache permanente. Para buscar discos novos na hora: toque nas fotos → **Atualizar com o Discogs**.
 
-## Rodar no seu computador
+### Rodar no computador
 
 Requer Node 18+.
 
 ```bash
-git clone https://github.com/ktraca/disco-catalogo.git
-cd disco-catalogo
 npm install
 cp .env.example .env.local   # edite e cole o seu token
-npm run dev                  # abre em http://localhost:5173
+npm run dev                  # http://localhost:5173
 ```
-
-`.env.local`:
-
-```
-DISCOGS_TOKEN=seu_token_pessoal
-DISCOGS_USERNAME=alfredohdutra
-```
-
-O token pessoal é gerado em <https://www.discogs.com/settings/developers>. O `.env.local` está no `.gitignore`.
-
-## Publicar na Vercel
-
-1. Em <https://vercel.com/new>, importe este repositório (o `vercel.json` já configura o build).
-2. Em **Settings → Environment Variables**, crie `DISCOGS_TOKEN` e `DISCOGS_USERNAME`.
-3. Faça o deploy. Abra o endereço no celular e use "Adicionar à tela inicial" se quiser.
 
 ## Uso
 
 | Ação | Como |
 | --- | --- |
+| Escolher coleção (cada um ou todas) | Toque nas fotos no canto superior direito |
 | Navegar | Deslize as capas, use as setas do teclado ou toque nos pontos |
 | Ver faixas | Toque na capa da frente ou no título |
-| Filtrar por gênero | Chips no topo (também dá para tocar num gênero/estilo dentro do disco) |
+| Filtrar por gênero | Chips no topo (ou toque num gênero/estilo dentro do disco) |
 | Ordenar / filtrar por década | Botão ⇅ ao lado dos chips |
 | Todos os discos de um artista | Toque no nome do artista abaixo da capa |
 | Buscar | Botão redondo no canto inferior |
-| Grade ↔ carrossel | Botão ao lado do avatar |
-
-## Segurança do token
-
-Se o token aparecer em algum lugar público, gere um novo em <https://www.discogs.com/settings/developers> (o antigo deixa de funcionar) e atualize a variável de ambiente.
+| Grade ↔ carrossel | Botão de quadradinhos no topo |

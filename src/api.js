@@ -1,6 +1,6 @@
 // Cliente: fala só com o nosso proxy (/api/discogs). O token nunca passa por aqui.
 
-const COLLECTION_KEY = 'disco:collection:v1';
+const COLLECTION_KEY = 'disco:collection:v2:';
 const COLLECTION_TTL = 30 * 60 * 1000; // 30 min
 const RELEASE_PREFIX = 'disco:release:v1:';
 
@@ -43,24 +43,29 @@ function normalize(r) {
   };
 }
 
-export async function loadCollection({ force = false } = {}) {
+export async function loadUsers() {
+  return (await get({ type: 'users' })).users || [];
+}
+
+export async function loadCollection(user, { force = false } = {}) {
+  const cacheKey = COLLECTION_KEY + user.toLowerCase();
   if (!force) {
     try {
-      const cached = JSON.parse(localStorage.getItem(COLLECTION_KEY) || 'null');
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
       if (cached && Date.now() - cached.at < COLLECTION_TTL) return cached.items;
     } catch { /* ignore */ }
   }
-  const first = await get({ type: 'collection', page: 1 });
+  const first = await get({ type: 'collection', user, page: 1 });
   const pages = first.pagination?.pages || 1;
   const all = [...(first.releases || [])];
   // Páginas restantes em lotes pequenos (respeitando o limite de 60 req/min do Discogs).
   for (let p = 2; p <= pages; p += 3) {
     const batch = [];
-    for (let q = p; q < p + 3 && q <= pages; q++) batch.push(get({ type: 'collection', page: q }));
+    for (let q = p; q < p + 3 && q <= pages; q++) batch.push(get({ type: 'collection', user, page: q }));
     for (const r of await Promise.all(batch)) all.push(...(r.releases || []));
   }
   const items = all.map(normalize);
-  try { localStorage.setItem(COLLECTION_KEY, JSON.stringify({ at: Date.now(), items })); } catch { /* cheio */ }
+  try { localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), items })); } catch { /* cheio */ }
   return items;
 }
 
@@ -98,6 +103,6 @@ export async function loadRelease(id) {
   return slim;
 }
 
-export async function loadProfile() {
-  try { return await get({ type: 'profile' }); } catch { return null; }
+export async function loadProfile(user) {
+  try { return await get({ type: 'profile', user }); } catch { return { username: user }; }
 }
