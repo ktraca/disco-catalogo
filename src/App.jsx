@@ -6,6 +6,7 @@ import Grid from './components/Grid.jsx';
 import Detail from './components/Detail.jsx';
 import SortSheet, { SORTS } from './components/SortSheet.jsx';
 import PeopleSheet from './components/PeopleSheet.jsx';
+import { genreLabel } from './genres.js';
 import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort } from './icons.jsx';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -101,7 +102,7 @@ export default function App() {
     let out = items.filter((it) => {
       if (genre !== 'todos' && !it.genres.includes(genre) && !it.styles.includes(genre)) return false;
       if (decade != null && (it.year ? Math.floor(it.year / 10) * 10 : 0) !== decade) return false;
-      if (q && !norm(`${it.title} ${it.artist} ${it.label || ''} ${it.year || ''} ${it.styles.join(' ')}`).includes(q)) return false;
+      if (q && !norm(`${it.title} ${it.artist} ${it.label || ''} ${it.year || ''} ${it.styles.join(' ')} ${it.genres.map(genreLabel).join(' ')}`).includes(q)) return false;
       return true;
     });
     const by = {
@@ -132,7 +133,7 @@ export default function App() {
             <p className="count">
               {items ? `${list.length} ${list.length === 1 ? 'item' : 'itens'}` : 'carregando…'}
               {items && list.length !== items.length ? ` de ${items.length}` : ''}
-              {multi && <span className="count-who"> · {who === 'todos' ? 'todas as coleções' : nameOf(who)}</span>}
+              {multi && <span className="count-who"> · {who === 'todos' ? 'juntas' : nameOf(who)}</span>}
             </p>
           </div>
           <div className="top-actions">
@@ -178,10 +179,10 @@ export default function App() {
             <IconSort />
           </button>
           <button className={`chip ${genre === 'todos' ? 'is-on' : ''}`} onClick={() => setGenre('todos')}>todos</button>
-          {extraGenre && <button className="chip is-on">{genre.toLowerCase()}</button>}
+          {extraGenre && <button className="chip is-on">{genreLabel(genre)}</button>}
           {genres.map(([g, n]) => (
             <button key={g} className={`chip ${genre === g ? 'is-on' : ''}`} onClick={() => setGenre(g)} title={`${n} discos`}>
-              {g.toLowerCase()}
+              {genreLabel(g)}
             </button>
           ))}
         </nav>
@@ -222,7 +223,7 @@ export default function App() {
               <button className="caps now-artist" onClick={() => filterArtist(current.artist)} title="Ver todos deste artista">
                 {current.artist}
               </button>
-              <p className="now-meta">{[current.year, current.genres[0]?.toLowerCase()].filter(Boolean).join(' · ')}</p>
+              <p className="now-meta">{[current.year, current.genres[0] && genreLabel(current.genres[0])].filter(Boolean).join(' · ')}</p>
               <Dots count={list.length} index={Math.min(index, list.length - 1)} setIndex={setIndex} />
             </>
           )}

@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   padding-top: max(34px, env(safe-area-inset-top));
 }
 .top h1 { margin: 0; font-size: 28px; line-height: 1.1; }
-.count { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.count { margin: 6px 0 0; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .top-actions { display: flex; gap: 12px; align-items: center; }
 .icon-btn {
   width: 46px; height: 46px; border-radius: 50%;
@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* chips */
 .chips {
-  display: flex; gap: 10px; align-items: center;
+  display: flex; gap: 8px; align-items: center;
   padding: 20px 22px 6px;
   overflow-x: auto; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
@@ -96,16 +96,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .chips::-webkit-scrollbar { display: none; }
 .chips--wrap { flex-wrap: wrap; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 .chip {
-  flex: none; height: 46px; padding: 0 17px; border-radius: 23px;
-  background: var(--soft); color: #8c8c90; font-size: 16px; white-space: nowrap;
+  flex: none; height: 34px; padding: 0 13px; border-radius: 17px;
+  background: var(--soft); color: #8c8c90; font-size: 14px; white-space: nowrap;
   transition: background .2s, color .2s;
 }
 .chip:hover { color: #555; }
 .chip.is-on { background: var(--ink); color: #fff; }
 .chip-n { opacity: .55; font-size: 13px; margin-left: 4px; }
-.sort-btn { position: relative; }
+.sort-btn { position: relative; width: 34px; height: 34px; }
+.sort-btn svg { width: 17px; height: 17px; }
 .sort-btn.has-badge::after {
-  content: ''; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #d14b3a; box-shadow: 0 0 0 2px var(--soft);
+  content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #d14b3a; box-shadow: 0 0 0 2px var(--soft);
 }
 
 /* área principal */
@@ -186,7 +187,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sheet-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .sheet-list button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 13px 4px; border-bottom: 1px solid var(--line); font-size: 15px; color: #555; text-align: left; }
 .sheet-list button.is-on { color: var(--ink); font-weight: 600; }
-.sheet .chip { height: 38px; font-size: 14px; padding: 0 14px; }
+.sheet .chip { height: 32px; font-size: 13px; padding: 0 12px; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(100%); } }
 

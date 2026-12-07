@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Cover from './Cover.jsx';
 import { loadRelease } from '../api.js';
 import { IconBack } from '../icons.jsx';
+import { genreLabel } from '../genres.js';
 
 function totalDuration(tracks) {
   let secs = 0;
@@ -55,7 +56,7 @@ export default function Detail({ item, onClose, onPickGenre, owners }) {
         {genres.length > 0 && (
           <div className="detail-tags">
             {genres.map((g) => (
-              <button key={g} className="tag" onClick={() => onPickGenre(g)}>{g.toLowerCase()}</button>
+              <button key={g} className="tag" onClick={() => onPickGenre(g)}>{genreLabel(g)}</button>
             ))}
           </div>
         )}
