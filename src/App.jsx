@@ -1,0 +1,194 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadCollection, loadProfile } from './api.js';
+import Carousel from './components/Carousel.jsx';
+import Dots from './components/Dots.jsx';
+import Grid from './components/Grid.jsx';
+import Detail from './components/Detail.jsx';
+import SortSheet, { SORTS } from './components/SortSheet.jsx';
+import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort } from './icons.jsx';
+
+const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+const stripArticle = (s) => s.replace(/^(the|a|an|os|as|o|el|la|los|las|le|les)\s+/i, '');
+const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+function readPrefs() {
+  try { return JSON.parse(localStorage.getItem('disco:prefs') || '{}'); } catch { return {}; }
+}
+
+export default function App() {
+  const prefs = useRef(readPrefs()).current;
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [view, setView] = useState(prefs.view || 'carousel');
+  const [sort, setSort] = useState(prefs.sort || 'added');
+  const [genre, setGenre] = useState('todos');
+  const [decade, setDecade] = useState(null);
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(null);
+  const searchRef = useRef(null);
+
+  const load = (force) => {
+    setError(null);
+    loadCollection({ force }).then(setItems).catch((e) => setError(e.message));
+  };
+  useEffect(() => { load(false); loadProfile().then(setProfile); }, []);
+  useEffect(() => { localStorage.setItem('disco:prefs', JSON.stringify({ view, sort })); }, [view, sort]);
+  useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
+
+  // gêneros ordenados por quantidade
+  const genres = useMemo(() => {
+    const c = new Map();
+    (items || []).forEach((it) => it.genres.forEach((g) => c.set(g, (c.get(g) || 0) + 1)));
+    return [...c.entries()].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]));
+  }, [items]);
+
+  const decades = useMemo(() => {
+    const c = new Map();
+    (items || []).forEach((it) => {
+      const d = it.year ? Math.floor(it.year / 10) * 10 : 0;
+      c.set(d, (c.get(d) || 0) + 1);
+    });
+    return [...c.entries()].sort((a, b) => (a[0] || 9999) - (b[0] || 9999));
+  }, [items]);
+
+  const list = useMemo(() => {
+    if (!items) return [];
+    const q = norm(query.trim());
+    let out = items.filter((it) => {
+      if (genre !== 'todos' && !it.genres.includes(genre) && !it.styles.includes(genre)) return false;
+      if (decade != null && (it.year ? Math.floor(it.year / 10) * 10 : 0) !== decade) return false;
+      if (q && !norm(`${it.title} ${it.artist} ${it.label || ''} ${it.year || ''} ${it.styles.join(' ')}`).includes(q)) return false;
+      return true;
+    });
+    const by = {
+      added: (a, b) => (b.added || '').localeCompare(a.added || ''),
+      artist: (a, b) => collator.compare(stripArticle(a.artist), stripArticle(b.artist)) || (a.year || 0) - (b.year || 0),
+      title: (a, b) => collator.compare(stripArticle(a.title), stripArticle(b.title)),
+      'year-desc': (a, b) => (b.year || 0) - (a.year || 0) || collator.compare(a.artist, b.artist),
+      'year-asc': (a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.artist, b.artist),
+    }[sort];
+    return [...out].sort(by);
+  }, [items, genre, decade, query, sort]);
+
+  useEffect(() => { setIndex(0); }, [genre, decade, query, sort]);
+  const current = list[Math.min(index, list.length - 1)];
+
+  const pickGenre = (g) => { setGenre(g); setOpen(null); };
+  const filterArtist = (a) => { setQuery(a); setSearchOpen(true); };
+
+  const extraGenre = genre !== 'todos' && !genres.some(([g]) => g === genre);
+  const activeFilters = (decade != null ? 1 : 0) + (sort !== 'added' ? 1 : 0);
+
+  return (
+    <div className="app-bg">
+      <main className="phone">
+        <header className="top">
+          <div>
+            <h1 className="serif">Disco</h1>
+            <p className="count">
+              {items ? `${list.length} ${list.length === 1 ? 'item' : 'itens'}` : 'carregando…'}
+              {items && list.length !== items.length ? ` de ${items.length}` : ''}
+            </p>
+          </div>
+          <div className="top-actions">
+            <button
+              className="icon-btn"
+              onClick={() => setView(view === 'carousel' ? 'grid' : 'carousel')}
+              aria-label={view === 'carousel' ? 'Ver em grade' : 'Ver em carrossel'}
+              title={view === 'carousel' ? 'Ver em grade' : 'Ver em carrossel'}
+            >
+              {view === 'carousel' ? <IconGrid /> : <IconCards />}
+            </button>
+            <button className="avatar" onClick={() => load(true)} title={`${profile?.username || 'Discogs'} · atualizar coleção`}>
+              {profile?.avatar_url ? <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" /> : <IconDisc size={22} />}
+            </button>
+          </div>
+        </header>
+
+        {searchOpen && (
+          <div className="search">
+            <IconSearch />
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar artista, disco, selo, ano…"
+              onKeyDown={(e) => e.key === 'Escape' && (setQuery(''), setSearchOpen(false))}
+            />
+            {query && <button className="search-clear" onClick={() => setQuery('')} aria-label="Limpar"><IconClose /></button>}
+          </div>
+        )}
+
+        <nav className="chips" aria-label="Gêneros">
+          <button className={`icon-btn sort-btn ${activeFilters ? 'has-badge' : ''}`} onClick={() => setSheetOpen(true)} aria-label="Ordenar" title={SORTS.find((s) => s.id === sort)?.label}>
+            <IconSort />
+          </button>
+          <button className={`chip ${genre === 'todos' ? 'is-on' : ''}`} onClick={() => setGenre('todos')}>todos</button>
+          {extraGenre && <button className="chip is-on">{genre.toLowerCase()}</button>}
+          {genres.map(([g, n]) => (
+            <button key={g} className={`chip ${genre === g ? 'is-on' : ''}`} onClick={() => setGenre(g)} title={`${n} discos`}>
+              {g.toLowerCase()}
+            </button>
+          ))}
+        </nav>
+
+        <section className={`content content--${view}`}>
+          {error && (
+            <div className="state">
+              <IconDisc size={48} />
+              <p>Não foi possível carregar a coleção.</p>
+              <p className="muted">{error}</p>
+              <button className="pill" onClick={() => load(true)}>Tentar de novo</button>
+            </div>
+          )}
+          {!error && !items && (
+            <div className="state">
+              <div className="spinner"><IconDisc size={56} /></div>
+              <p className="muted">Buscando seus discos no Discogs…</p>
+            </div>
+          )}
+          {items && list.length === 0 && (
+            <div className="state">
+              <IconDisc size={48} />
+              <p>Nenhum disco com esses filtros.</p>
+              <button className="pill" onClick={() => { setGenre('todos'); setDecade(null); setQuery(''); }}>Limpar filtros</button>
+            </div>
+          )}
+
+          {items && list.length > 0 && view === 'carousel' && current && (
+            <>
+              <Carousel items={list} index={Math.min(index, list.length - 1)} setIndex={setIndex} onOpen={setOpen} />
+              <p className="hint">Deslize para navegar · toque na capa para ver as faixas</p>
+              <button className="now" onClick={() => setOpen(current)}>
+                <h2 className="serif">{current.title}</h2>
+              </button>
+              <button className="caps now-artist" onClick={() => filterArtist(current.artist)} title="Ver todos deste artista">
+                {current.artist}
+              </button>
+              <p className="now-meta">{[current.year, current.genres[0]?.toLowerCase()].filter(Boolean).join(' · ')}</p>
+              <Dots count={list.length} index={Math.min(index, list.length - 1)} setIndex={setIndex} />
+            </>
+          )}
+          {items && list.length > 0 && view === 'grid' && <Grid items={list} onOpen={setOpen} />}
+        </section>
+
+        <button
+          className="fab"
+          onClick={() => { if (searchOpen) { setQuery(''); setSearchOpen(false); } else setSearchOpen(true); }}
+          aria-label={searchOpen ? 'Fechar busca' : 'Buscar'}
+        >
+          {searchOpen ? <IconClose /> : <IconSearch />}
+        </button>
+
+        {sheetOpen && (
+          <SortSheet sort={sort} setSort={setSort} decades={decades} decade={decade} setDecade={setDecade} onClose={() => setSheetOpen(false)} />
+        )}
+        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} />}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import Cover from './Cover.jsx';
+import { loadRelease } from '../api.js';
+import { IconBack } from '../icons.jsx';
+
+function totalDuration(tracks) {
+  let secs = 0;
+  let ok = false;
+  const add = (d) => {
+    const m = /^(\d+):(\d{2})$/.exec(d || '');
+    if (m) { secs += +m[1] * 60 + +m[2]; ok = true; }
+  };
+  tracks.forEach((t) => (t.sub.length ? t.sub.forEach((s) => add(s.duration)) : add(t.duration)));
+  if (!ok) return null;
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+  return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export default function Detail({ item, onClose, onPickGenre }) {
+  const [rel, setRel] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    setRel(null);
+    setError(null);
+    loadRelease(item.id).then((r) => alive && setRel(r)).catch((e) => alive && setError(e.message));
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => { alive = false; window.removeEventListener('keydown', onKey); };
+  }, [item.id]);
+
+  const tracks = rel?.tracklist || [];
+  const songCount = tracks.filter((t) => t.type !== 'heading').length;
+  const total = rel ? totalDuration(tracks.filter((t) => t.type !== 'heading')) : null;
+  const genres = [...new Set([...(rel?.genres || item.genres), ...(rel?.styles || item.styles)])];
+
+  return (
+    <div className="detail" role="dialog" aria-modal="true" aria-label={item.title}>
+      <div className="detail-bg" style={{ backgroundImage: item.cover ? `url(${item.cover})` : 'none' }} />
+      <div className="detail-scroll">
+        <button className="icon-btn detail-back" onClick={onClose} aria-label="Voltar"><IconBack /></button>
+        <div className="detail-cover">
+          <Cover src={rel?.image || item.cover} alt={item.title} eager />
+        </div>
+        <h2 className="serif detail-title">{item.title}</h2>
+        <p className="caps detail-artist">{item.artist}</p>
+        <p className="detail-meta">
+          {[item.year || rel?.released, item.label, item.format].filter(Boolean).join(' · ')}
+          {rel?.country ? ` · ${rel.country}` : ''}
+        </p>
+        {genres.length > 0 && (
+          <div className="detail-tags">
+            {genres.map((g) => (
+              <button key={g} className="tag" onClick={() => onPickGenre(g)}>{g.toLowerCase()}</button>
+            ))}
+          </div>
+        )}
+
+        <section className="tracks">
+          <div className="tracks-head">
+            <h3 className="serif">Faixas</h3>
+            {rel && <span>{songCount} {songCount === 1 ? 'faixa' : 'faixas'}{total ? ` · ${total}` : ''}</span>}
+          </div>
+          {!rel && !error && (
+            <ol className="tracklist is-loading">
+              {Array.from({ length: 8 }).map((_, i) => <li key={i}><span className="skeleton" /></li>)}
+            </ol>
+          )}
+          {error && <p className="muted">Não foi possível carregar as faixas ({error}).</p>}
+          {rel && tracks.length === 0 && <p className="muted">O Discogs não tem a lista de faixas deste disco.</p>}
+          {rel && tracks.length > 0 && (
+            <ol className="tracklist">
+              {tracks.map((t, i) =>
+                t.type === 'heading' ? (
+                  <li key={i} className="track-heading caps">{t.title}</li>
+                ) : (
+                  <li key={i} className="track">
+                    <span className="track-pos">{t.position || '·'}</span>
+                    <span className="track-title">
+                      {t.title}
+                      {t.artists && <small>{t.artists}</small>}
+                      {t.sub.length > 0 && (
+                        <span className="subtracks">
+                          {t.sub.map((s, j) => (
+                            <span key={j}>{s.position ? `${s.position}. ` : ''}{s.title}{s.duration ? ` (${s.duration})` : ''}</span>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                    <span className="track-dur">{t.duration}</span>
+                  </li>
+                )
+              )}
+            </ol>
+          )}
+        </section>
+
+        {rel?.labels?.length > 0 && (
+          <p className="detail-foot">
+            {rel.labels.map((l) => `${l.name}${l.catno && l.catno !== 'none' ? ` — ${l.catno}` : ''}`).join(' / ')}
+          </p>
+        )}
+        {rel && (
+          <a className="discogs-link" href={rel.uri} target="_blank" rel="noreferrer">Ver no Discogs ↗</a>
+        )}
+      </div>
+    </div>
+  );
+}

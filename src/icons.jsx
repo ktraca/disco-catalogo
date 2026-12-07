@@ -1,0 +1,25 @@
+const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' };
+export const IconGrid = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...s}><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+);
+export const IconCards = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...s}><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M4 7v10M20 7v10"/></svg>
+);
+export const IconSort = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...s}><path d="M8 19V5M4.5 8.5 8 5l3.5 3.5M16 5v14M12.5 15.5 16 19l3.5-3.5"/></svg>
+);
+export const IconSearch = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" {...s} strokeWidth="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+);
+export const IconClose = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" {...s} strokeWidth="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+);
+export const IconBack = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" {...s} strokeWidth="2"><path d="M15 5l-7 7 7 7"/></svg>
+);
+export const IconDisc = ({ size = 40 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} {...s} strokeWidth="1.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg>
+);
+export const IconCheck = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...s} strokeWidth="2.2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+);
