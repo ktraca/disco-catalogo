@@ -8,7 +8,7 @@ import { IconBack } from '../icons.jsx';
 export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease }) {
   const [data, setData] = useState(() => cachedArtist(group.id));
   const [expanded, setExpanded] = useState(false);
-  const bio = data ? cleanBio(data.profile) : '';
+  const bio = data ? data.bio ?? cleanBio(data.profile) : '';
   const long = bio.length > 320;
 
   return (
@@ -31,6 +31,11 @@ export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease })
           <div className="artist-bio">
             <p className={expanded || !long ? '' : 'is-clamped'}>{bio}</p>
             {long && <button className="link-btn" onClick={() => setExpanded(!expanded)}>{expanded ? 'Ler menos' : 'Ler mais'}</button>}
+            {data.bioSource === 'wikipedia' && (
+              <p className="bio-source">Fonte: {data.bioUrl ? <a href={data.bioUrl} target="_blank" rel="noreferrer">Wikipédia</a> : 'Wikipédia'}</p>
+            )}
+            {data.bioSource === 'traducao' && <p className="bio-source">Traduzido automaticamente do Discogs</p>}
+            {data.bioSource === 'discogs' && <p className="bio-source">Tradução indisponível agora; texto original do Discogs</p>}
           </div>
         )}
         {data && !bio && <p className="artist-bio muted">O Discogs não tem biografia deste artista.</p>}

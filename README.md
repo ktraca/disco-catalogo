@@ -29,6 +29,16 @@ O seu token só lê coleções **públicas** de outras pessoas. Se aparecer "Est
 
 O token é gerado em <https://www.discogs.com/settings/developers>. Se ele vazar, gere outro (o antigo para de funcionar) e atualize a variável na Vercel.
 
+## Biografias em português
+
+As biografias dos artistas aparecem em português do Brasil, sem nenhuma configuração:
+
+1. Quando o Discogs tem link para a Wikipédia do artista, o app mostra o resumo do artigo da **Wikipédia em português**.
+2. Quando não tem, o texto do Discogs é **traduzido automaticamente** (serviço gratuito MyMemory).
+3. Se a tradução falhar (o serviço gratuito tem limite diário), aparece o texto original e o app tenta de novo mais tarde.
+
+Opcional, para traduções melhores: crie uma conta gratuita na [DeepL](https://www.deepl.com/pro-api), copie a chave e crie na Vercel a variável `DEEPL_API_KEY`.
+
 ## Como funciona (parte técnica)
 
 - **Front-end:** React + Vite (`src/`).

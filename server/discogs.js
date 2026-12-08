@@ -9,6 +9,8 @@
 //   DISCOGS_TOKEN_<USUARIO>  opcional: token do próprio dono, para coleções privadas
 //                            (ex.: DISCOGS_TOKEN_USUARIO2; letras maiúsculas, símbolos viram _)
 
+import { bioPt } from './bio.js';
+
 const API = 'https://api.discogs.com';
 const UA = 'DiscoCatalogo/1.1 +https://github.com/ktraca/disco-catalogo';
 
@@ -77,6 +79,7 @@ export async function discogsRequest(query = {}, env = process.env) {
     if (r.status !== 200) return r;
     const b = r.body;
     const img = (b.images || []).find((i) => i.type === 'primary') || (b.images || [])[0];
+    const pt = await bioPt({ profile: b.profile, urls: b.urls }, env);
     return {
       status: 200,
       body: {
@@ -84,11 +87,13 @@ export async function discogsRequest(query = {}, env = process.env) {
         name: b.name,
         realname: b.realname || null,
         profile: b.profile || '',
+        ...pt,
         image: img?.uri || null,
         thumb: img?.uri150 || null,
         uri: b.uri || `https://www.discogs.com/artist/${b.id}`,
       },
-      cache: 'public, s-maxage=604800, stale-while-revalidate=2592000',
+      // tradução falhou: guarda pouco tempo para tentar de novo logo
+      cache: pt.bioSource === 'discogs' ? 'public, s-maxage=3600' : 'public, s-maxage=604800, stale-while-revalidate=2592000',
     };
   }
 

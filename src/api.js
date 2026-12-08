@@ -117,7 +117,7 @@ export async function loadProfile(user) {
 
 // Artistas: foto e biografia. Carregados um por vez (o Discogs permite ~60 chamadas/min)
 // e guardados no navegador por 30 dias.
-const ARTIST_PREFIX = 'disco:artist:v1:';
+const ARTIST_PREFIX = 'disco:artist:v2:';
 const ARTIST_TTL = 30 * 24 * 60 * 60 * 1000;
 const artistMem = new Map();
 let artistQueue = Promise.resolve();
@@ -136,7 +136,9 @@ export function loadArtist(id, { priority = false } = {}) {
   if (hit) return Promise.resolve(hit);
   const fetchIt = () =>
     get({ type: 'artist', id }).then((data) => {
-      try { localStorage.setItem(ARTIST_PREFIX + id, JSON.stringify({ at: Date.now(), data })); } catch { /* cheio */ }
+      if (data.bioSource !== 'discogs') {
+        try { localStorage.setItem(ARTIST_PREFIX + id, JSON.stringify({ at: Date.now(), data })); } catch { /* cheio */ }
+      }
       return data;
     });
   let p;
@@ -151,16 +153,4 @@ export function loadArtist(id, { priority = false } = {}) {
   return p;
 }
 
-// Remove a marcação do Discogs ([a=Nome], [l=Selo], [url=...]texto[/url], [b] etc.)
-export function cleanBio(text = '') {
-  return text
-    .replace(/\[(a|l|m|r)=([^\]]+)\]/g, '$2')
-    .replace(/\[(a|l|m|r)\d+\]/g, '')
-    .replace(/\[url=[^\]]*\]([\s\S]*?)\[\/url\]/g, '$1')
-    .replace(/\[\/?(b|i|u)\]/g, '')
-    .replace(/ \(\d+\)/g, '')
-    .replace(/ {2,}/g, ' ')
-    .replace(/\r/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
+export { cleanBio } from '../server/bio.js';
