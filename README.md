@@ -29,6 +29,10 @@ O seu token só lê coleções **públicas** de outras pessoas. Se aparecer "Est
 
 O token é gerado em <https://www.discogs.com/settings/developers>. Se ele vazar, gere outro (o antigo para de funcionar) e atualize a variável na Vercel.
 
+## Favoritos
+
+Os favoritos ficam guardados **no aparelho e no navegador** em que foram marcados (não são enviados ao Discogs). Limpar os dados do navegador apaga os favoritos.
+
 ## Biografias em português
 
 As biografias dos artistas aparecem em português do Brasil, sem nenhuma configuração:
@@ -69,4 +73,7 @@ npm run dev                  # http://localhost:5173
 | Filtrar por gênero | Chips no topo (ou toque num gênero/estilo dentro do disco) |
 | Ordenar / filtrar por década | Botão ⇅ ao lado dos chips |
 | Buscar | Botão redondo no canto inferior |
+| Favoritar um disco | Toque na estrela no canto da capa, na tela do disco |
+| Favoritar vários de uma vez | Segure uma capa no catálogo por um instante, toque nas capas que quiser e depois em **Salvar** |
+| Ver só os favoritos | Chip **favoritos**, logo depois de "todos" |
 | Grade ↔ carrossel | Botão de quadradinhos no topo |

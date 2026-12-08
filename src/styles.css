@@ -323,3 +323,46 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .artists-gap { height: 16px; }
 .bio-source { margin: 8px 0 0 !important; font-size: 11px; color: #a5a5aa; }
 .bio-source a { color: inherit; }
+
+/* favoritos */
+.chip--fav { display: inline-flex; align-items: center; gap: 5px; }
+.chip--fav svg { color: #d9a514; }
+.chip--fav.is-on svg { color: #f5c542; }
+.fav-badge {
+  position: absolute; top: 7px; right: 7px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(20, 20, 20, .72); color: #f5c542;
+  backdrop-filter: blur(4px); pointer-events: none;
+}
+.fav-badge--lg { top: 10px; right: 10px; width: 30px; height: 30px; }
+.card { -webkit-touch-callout: none; }
+.grid-item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.grid-cover { position: relative; display: block; border-radius: 10px; }
+.grid-item:not(.is-selecting):active .grid-cover { transform: scale(.96); transition: transform .6s ease; }
+.grid-item.is-selecting .cover { transition: opacity .2s, transform .2s; }
+.grid-item.is-selecting:not(.is-selected) .cover { opacity: .55; transform: scale(.95); }
+.sel-mark {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid #fff; background: rgba(0, 0, 0, .25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25); color: #f5c542;
+}
+.grid-item.is-selected .sel-mark { background: var(--ink); border-color: var(--ink); }
+.select-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 30px 18px 14px; padding-top: max(30px, env(safe-area-inset-top));
+  background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line); animation: drop .2s ease;
+}
+.select-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; }
+.select-title svg { color: #d9a514; }
+.select-btn { height: 38px; padding: 0 16px; border-radius: 19px; background: var(--soft); font-size: 14px; color: #555; }
+.select-btn--save { background: var(--ink); color: #fff; font-weight: 600; }
+.select-hint { margin: 10px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+.detail-cover { position: relative; }
+.fav-toggle {
+  position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(255, 255, 255, .88); color: #555;
+  backdrop-filter: blur(6px); box-shadow: 0 4px 12px rgba(0, 0, 0, .2); transition: transform .15s, color .2s;
+}
+.fav-toggle:active { transform: scale(.9); }
+.fav-toggle.is-on { color: #e0a800; }

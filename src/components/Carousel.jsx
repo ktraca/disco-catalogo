@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Cover from './Cover.jsx';
+import { IconStar } from '../icons.jsx';
 
 // Carrossel em leque: a capa atual na frente, as vizinhas inclinadas atrás.
 // Arraste (toque ou mouse), setas do teclado ou roda do mouse para navegar.
-export default function Carousel({ items, index, setIndex, onOpen }) {
+export default function Carousel({ items, index, setIndex, onOpen, favs, onLongPress }) {
+  const holdTimer = useRef(null);
+  const held = useRef(false);
   const stageRef = useRef(null);
   const drag = useRef(null);
   const [offset, setOffset] = useState(0); // fração de capa arrastada
@@ -29,6 +32,19 @@ export default function Carousel({ items, index, setIndex, onOpen }) {
     if (e.button !== undefined && e.button !== 0) return;
     drag.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, id: e.pointerId };
     setDragging(true);
+    held.current = false;
+    clearTimeout(holdTimer.current);
+    const card = e.target.closest('[data-rel]');
+    if (onLongPress && card && Number(card.dataset.rel) === 0) {
+      // segurar a capa da frente abre a marcação de favoritos
+      holdTimer.current = setTimeout(() => {
+        if (drag.current && !drag.current.moved) {
+          held.current = true;
+          navigator.vibrate?.(25);
+          onLongPress(items[index]);
+        }
+      }, 650);
+    }
   };
   const onPointerMove = (e) => {
     const d = drag.current;
@@ -36,6 +52,7 @@ export default function Carousel({ items, index, setIndex, onOpen }) {
     const dx = e.clientX - d.x;
     if (!d.moved && Math.abs(dx) > 6) {
       d.moved = true;
+      clearTimeout(holdTimer.current);
       stageRef.current?.setPointerCapture?.(d.id);
     }
     if (d.moved) {
@@ -49,7 +66,9 @@ export default function Carousel({ items, index, setIndex, onOpen }) {
     const d = drag.current;
     drag.current = null;
     setDragging(false);
+    clearTimeout(holdTimer.current);
     if (!d) return;
+    if (held.current) { held.current = false; setOffset(0); return; }
     if (!d.moved) {
       setOffset(0);
       // toque: capa da frente abre detalhes; capa lateral navega até ela
@@ -92,6 +111,7 @@ export default function Carousel({ items, index, setIndex, onOpen }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onWheel={onWheel}
+      onContextMenu={(e) => e.preventDefault()}
       role="listbox"
       aria-label="Discos"
     >
@@ -122,6 +142,7 @@ export default function Carousel({ items, index, setIndex, onOpen }) {
             }}
           >
             <Cover src={item.cover} alt={`${item.title} — ${item.artist}`} eager={ad < 2} />
+            {favs?.has(item.id) && <span className="fav-badge fav-badge--lg"><IconStar filled size={16} /></span>}
           </div>
         );
       })}

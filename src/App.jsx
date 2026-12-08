@@ -15,7 +15,8 @@ function parseRoute() {
   const m = /^#\/artistas(?:\/(\d+))?/.exec(window.location.hash);
   return m ? { page: 'artists', artist: m[1] ? Number(m[1]) : null } : { page: 'discs', artist: null };
 }
-import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort } from './icons.jsx';
+import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort, IconStar } from './icons.jsx';
+import { useFavorites } from './favorites.js';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 const stripArticle = (s) => s.replace(/^(the|a|an|os|as|o|el|la|los|las|le|les)\s+/i, '');
@@ -43,6 +44,8 @@ export default function App() {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(null);
   const searchRef = useRef(null);
+  const { favs, toggle: toggleFav, save: saveFavs } = useFavorites();
+  const [selecting, setSelecting] = useState(null); // Set com a marcação em andamento
   const [route, setRoute] = useState(parseRoute);
   const navCount = useRef(0);
   useEffect(() => {
@@ -120,7 +123,8 @@ export default function App() {
     if (!items) return [];
     const q = norm(query.trim());
     let out = items.filter((it) => {
-      if (genre !== 'todos' && !it.genres.includes(genre) && !it.styles.includes(genre)) return false;
+      if (genre === 'favoritos') { if (!favs.has(it.id)) return false; }
+      else if (genre !== 'todos' && !it.genres.includes(genre) && !it.styles.includes(genre)) return false;
       if (decade != null && (it.year ? Math.floor(it.year / 10) * 10 : 0) !== decade) return false;
       if (q && !norm(`${it.title} ${it.artist} ${it.label || ''} ${it.year || ''} ${it.styles.join(' ')} ${it.genres.map(genreLabel).join(' ')}`).includes(q)) return false;
       return true;
@@ -133,7 +137,7 @@ export default function App() {
       'year-asc': (a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.artist, b.artist),
     }[sort];
     return [...out].sort(by);
-  }, [items, genre, decade, query, sort]);
+  }, [items, genre, decade, query, sort, favs]);
 
   useEffect(() => { setIndex(0); }, [genre, decade, query, sort, who]);
   const current = list[Math.min(index, list.length - 1)];
@@ -146,7 +150,24 @@ export default function App() {
   const onArtists = route.page === 'artists';
   const filterArtist = (a) => { setQuery(a); setSearchOpen(true); };
 
-  const extraGenre = genre !== 'todos' && !genres.some(([g]) => g === genre);
+  const extraGenre = genre !== 'todos' && genre !== 'favoritos' && !genres.some(([g]) => g === genre);
+  const favCount = (items || []).filter((it) => favs.has(it.id)).length;
+
+  // marcação em lote: começa com os favoritos atuais e já marca o disco que foi segurado
+  const startSelecting = (item) => {
+    const draft = new Set(favs);
+    if (item) draft.add(item.id);
+    setSearchOpen(false);
+    setSelecting(draft);
+  };
+  const toggleDraft = (item) =>
+    setSelecting((cur) => {
+      const next = new Set(cur);
+      next.has(item.id) ? next.delete(item.id) : next.add(item.id);
+      return next;
+    });
+  const finishSelecting = (keep) => { if (keep) saveFavs(selecting); setSelecting(null); };
+  const draftCount = selecting ? (items || []).filter((it) => selecting.has(it.id)).length : 0;
   const activeFilters = (decade != null ? 1 : 0) + (sort !== 'added' ? 1 : 0);
 
   return (
@@ -228,6 +249,9 @@ export default function App() {
             <IconSort />
           </button>
           <button className={`chip ${genre === 'todos' ? 'is-on' : ''}`} onClick={() => setGenre('todos')}>todos</button>
+          <button className={`chip chip--fav ${genre === 'favoritos' ? 'is-on' : ''}`} onClick={() => setGenre('favoritos')} title={`${favCount} favoritos`}>
+            <IconStar filled={genre === 'favoritos' || favCount > 0} size={14} /> favoritos
+          </button>
           {extraGenre && <button className="chip is-on">{genreLabel(genre)}</button>}
           {genres.map(([g, n]) => (
             <button key={g} className={`chip ${genre === g ? 'is-on' : ''}`} onClick={() => setGenre(g)} title={`${n} discos`}>
@@ -236,7 +260,16 @@ export default function App() {
           ))}
         </nav>
 
-        <section className={`content content--${view}`}>
+        {selecting && (
+          <div className="select-bar" role="toolbar" aria-label="Marcar favoritos">
+            <button className="select-btn" onClick={() => finishSelecting(false)}>Cancelar</button>
+            <span className="select-title"><IconStar filled size={15} /> {draftCount} {draftCount === 1 ? 'favorito' : 'favoritos'}</span>
+            <button className="select-btn select-btn--save" onClick={() => finishSelecting(true)}>Salvar</button>
+          </div>
+        )}
+        {selecting && <p className="select-hint">Toque nas capas para marcar ou desmarcar</p>}
+
+        <section className={`content content--${selecting ? 'grid' : view}`}>
           {items && failed.length > 0 && !shownError && (
             <p className="banner">Não consegui carregar a coleção de {failed.map(nameOf).join(' e ')}: {collections[failed[0]].error}</p>
           )}
@@ -254,7 +287,14 @@ export default function App() {
               <p className="muted">Buscando seus discos no Discogs…</p>
             </div>
           )}
-          {items && list.length === 0 && (
+          {items && list.length === 0 && genre === 'favoritos' && !query && decade == null && (
+            <div className="state">
+              <IconStar size={44} />
+              <p>Você ainda não tem favoritos.</p>
+              <p className="muted">Segure uma capa no catálogo para marcar vários de uma vez, ou toque na estrela na tela do disco.</p>
+            </div>
+          )}
+          {items && list.length === 0 && !(genre === 'favoritos' && !query && decade == null) && (
             <div className="state">
               <IconDisc size={48} />
               <p>Nenhum disco com esses filtros.</p>
@@ -262,10 +302,10 @@ export default function App() {
             </div>
           )}
 
-          {items && list.length > 0 && view === 'carousel' && current && (
+          {items && list.length > 0 && view === 'carousel' && !selecting && current && (
             <>
-              <Carousel items={list} index={Math.min(index, list.length - 1)} setIndex={setIndex} onOpen={setOpen} />
-              <p className="hint">Deslize para navegar · toque na capa para ver as faixas</p>
+              <Carousel items={list} index={Math.min(index, list.length - 1)} setIndex={setIndex} onOpen={setOpen} favs={favs} onLongPress={startSelecting} />
+              <p className="hint">Deslize · toque para ver as faixas · segure para favoritar</p>
               <button className="now" onClick={() => setOpen(current)}>
                 <h2 className="serif">{current.title}</h2>
               </button>
@@ -283,16 +323,18 @@ export default function App() {
               <Dots count={list.length} index={Math.min(index, list.length - 1)} setIndex={setIndex} />
             </>
           )}
-          {items && list.length > 0 && view === 'grid' && <Grid items={list} onOpen={setOpen} />}
+          {items && list.length > 0 && (view === 'grid' || selecting) && (
+            <Grid items={list} onOpen={setOpen} favs={favs} selecting={selecting} onToggleSelect={toggleDraft} onLongPress={startSelecting} />
+          )}
         </section>
 
-        <button
+        {!selecting && <button
           className="fab"
           onClick={() => { if (searchOpen) { setQuery(''); setSearchOpen(false); } else setSearchOpen(true); }}
           aria-label={searchOpen ? 'Fechar busca' : 'Buscar'}
         >
           {searchOpen ? <IconClose /> : <IconSearch />}
-        </button>
+        </button>}
         </>}
 
         {sheetOpen && (
@@ -310,7 +352,7 @@ export default function App() {
             onClose={() => setPeopleOpen(false)}
           />
         )}
-        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} owners={multi ? open.owners?.map(nameOf) : null} onOpenArtist={(id) => { setOpen(null); if (route.artist !== id) openArtist(id); }} />}
+        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} owners={multi ? open.owners?.map(nameOf) : null} onOpenArtist={(id) => { setOpen(null); if (route.artist !== id) openArtist(id); }} isFav={favs.has(open.id)} onToggleFav={toggleFav} />}
       </main>
     </div>
   );

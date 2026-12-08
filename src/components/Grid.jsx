@@ -1,14 +1,47 @@
 import Cover from './Cover.jsx';
+import { IconStar, IconCheck } from '../icons.jsx';
+import { useLongPress } from '../useLongPress.js';
 
-export default function Grid({ items, onOpen }) {
+function GridItem({ item, isFav, selecting, selected, onOpen, onToggle, onLongPress }) {
+  const lp = useLongPress(() => onLongPress?.(item));
+  return (
+    <button
+      className={`grid-item ${selecting ? 'is-selecting' : ''} ${selected ? 'is-selected' : ''}`}
+      {...(selecting ? {} : lp.handlers)}
+      onClick={() => {
+        if (!selecting && lp.consumed()) return;
+        selecting ? onToggle(item) : onOpen(item);
+      }}
+      aria-pressed={selecting ? selected : undefined}
+    >
+      <span className="grid-cover">
+        <Cover src={item.cover || item.thumb} alt={item.title} />
+        {selecting ? (
+          <span className="sel-mark">{selected ? <IconStar filled size={16} /> : null}</span>
+        ) : (
+          isFav && <span className="fav-badge"><IconStar filled size={13} /></span>
+        )}
+      </span>
+      <span className="grid-title">{item.title}</span>
+      <span className="grid-artist">{item.artist}</span>
+    </button>
+  );
+}
+
+export default function Grid({ items, onOpen, favs, selecting, onToggleSelect, onLongPress }) {
   return (
     <div className="grid">
       {items.map((item) => (
-        <button key={item.instanceId || item.id} className="grid-item" onClick={() => onOpen(item)}>
-          <Cover src={item.cover || item.thumb} alt={item.title} />
-          <span className="grid-title">{item.title}</span>
-          <span className="grid-artist">{item.artist}</span>
-        </button>
+        <GridItem
+          key={item.instanceId || item.id}
+          item={item}
+          isFav={favs?.has(item.id)}
+          selecting={!!selecting}
+          selected={selecting?.has(item.id)}
+          onOpen={onOpen}
+          onToggle={onToggleSelect}
+          onLongPress={onLongPress}
+        />
       ))}
     </div>
   );
