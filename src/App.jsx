@@ -176,8 +176,8 @@ export default function App() {
         <header className="top">
           <div>
             <nav className="tabs" aria-label="Páginas">
-              <button className={`serif ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && navigate('#/')}>Disco</button>
-              <button className={`serif ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && navigate('#/artistas')}>Artistas</button>
+              <button className={`display ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && navigate('#/')}>Disco</button>
+              <button className={`display ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && navigate('#/artistas')}>Artistas</button>
             </nav>
             <p className="count">
               {!items ? 'carregando…' : onArtists ? `${groups.size} ${groups.size === 1 ? 'artista' : 'artistas'}` : `${list.length} ${list.length === 1 ? 'item' : 'itens'}`}
@@ -307,7 +307,7 @@ export default function App() {
               <Carousel items={list} index={Math.min(index, list.length - 1)} setIndex={setIndex} onOpen={setOpen} favs={favs} onLongPress={startSelecting} />
               <p className="hint">Deslize · toque para ver as faixas · segure para favoritar</p>
               <button className="now" onClick={() => setOpen(current)}>
-                <h2 className="serif">{current.title}</h2>
+                <h2 className="display">{current.title}</h2>
               </button>
               <button
                 className="caps now-artist"

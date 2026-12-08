@@ -68,7 +68,7 @@ export default function Artists({ groups, onOpenArtist, onOpenRelease }) {
           <div className="artist-card-head">
             <ArtistPhoto id={g.id} name={g.name} />
             <div>
-              <h2 className="serif">{g.name}</h2>
+              <h2 className="display">{g.name}</h2>
               <span className="count-pill">{discos(g.items.length)}</span>
             </div>
           </div>

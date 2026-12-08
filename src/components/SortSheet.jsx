@@ -13,7 +13,7 @@ export default function SortSheet({ sort, setSort, decades, decade, setDecade, o
     <div className="sheet-wrap" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label="Ordenar e filtrar" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grip" />
-        <h3 className="serif">Ordenar por</h3>
+        <h3 className="display">Ordenar por</h3>
         <ul className="sheet-list">
           {SORTS.map((s) => (
             <li key={s.id}>
@@ -26,7 +26,7 @@ export default function SortSheet({ sort, setSort, decades, decade, setDecade, o
         </ul>
         {decades.length > 1 && (
           <>
-            <h3 className="serif">Década</h3>
+            <h3 className="display">Década</h3>
             <div className="chips chips--wrap">
               <button className={`chip ${decade == null ? 'is-on' : ''}`} onClick={() => setDecade(null)}>todas</button>
               {decades.map(([d, n]) => (

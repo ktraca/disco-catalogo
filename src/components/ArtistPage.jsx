@@ -15,13 +15,13 @@ export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease })
     <div className="artist-page">
       <div className="artist-page-bar">
         <button className="icon-btn" onClick={onBack} aria-label="Voltar"><IconBack /></button>
-        <span className="serif">Artista</span>
+        <span className="display">Artista</span>
       </div>
       <div className="artist-page-scroll">
         <div className="artist-hero">
           <ArtistPhoto id={group.id} name={group.name} size={104} priority onData={setData} />
           <div>
-            <h1 className="serif">{data?.name?.replace(/\s\(\d+\)$/, '') || group.name}</h1>
+            <h1 className="display">{data?.name?.replace(/\s\(\d+\)$/, '') || group.name}</h1>
             <p className="artist-hero-count">{discos(group.items.length)} {whereLabel}</p>
           </div>
         </div>

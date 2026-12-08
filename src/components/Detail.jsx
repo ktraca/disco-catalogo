@@ -55,14 +55,14 @@ export default function Detail({ item, onClose, onPickGenre, owners, onOpenArtis
             </button>
           )}
         </div>
-        <h2 className="serif detail-title">{item.title}</h2>
+        <h2 className="display detail-title">{item.title}</h2>
         {onOpenArtist && item.artists?.some((x) => x.id && x.id !== 194) ? (
           <button className="caps detail-artist" onClick={() => onOpenArtist(item.artists.find((x) => x.id && x.id !== 194).id)}>{item.artist}</button>
         ) : (
           <p className="caps detail-artist">{item.artist}</p>
         )}
         <p className="detail-meta">
-          {[item.year || rel?.released, item.label, item.format].filter(Boolean).join(' · ')}
+          {[item.year || rel?.released, item.label].filter(Boolean).join(' · ')}
           {rel?.country ? ` · ${rel.country}` : ''}
         </p>
         {owners?.length > 0 && (
@@ -78,7 +78,7 @@ export default function Detail({ item, onClose, onPickGenre, owners, onOpenArtis
 
         <section className="tracks">
           <div className="tracks-head">
-            <h3 className="serif">Faixas</h3>
+            <h3 className="display">Faixas</h3>
             {rel && <span>{songCount} {songCount === 1 ? 'faixa' : 'faixas'}{total ? ` · ${total}` : ''}</span>}
           </div>
           {!rel && !error && (

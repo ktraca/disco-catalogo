@@ -25,7 +25,7 @@ export default function PeopleSheet({ users, profiles, collections, who, setWho,
         <div className="sheet-grip" />
         {users.length > 1 && (
           <>
-            <h3 className="serif">Coleções</h3>
+            <h3 className="display">Coleções</h3>
             <ul className="people">
               <li>
                 <button className={who === 'todos' ? 'is-on' : ''} onClick={() => pick('todos')}>

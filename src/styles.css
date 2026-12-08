@@ -3,7 +3,6 @@
   --muted: #8a8a8f;
   --soft: #f1f1f3;
   --line: #ececef;
-  --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --radius: 30px;
 }
@@ -16,7 +15,7 @@ body {
   background: #1b2740;
 }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.serif { font-family: var(--serif); font-weight: 800; letter-spacing: -0.01em; }
+.display { font-family: var(--sans); font-weight: 700; letter-spacing: -0.02em; }
 .caps { text-transform: uppercase; letter-spacing: 0.18em; font-size: 12px; font-weight: 500; color: #6d6d72; }
 .muted { color: var(--muted); }
 
@@ -155,7 +154,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .grid-item { text-align: left; display: flex; flex-direction: column; min-width: 0; }
 .grid-item .cover { aspect-ratio: 1; height: auto; border-radius: 10px; box-shadow: 0 10px 22px -10px rgba(20, 25, 40, .35); transition: transform .2s; }
 .grid-item:hover .cover { transform: translateY(-2px); }
-.grid-title { font-family: var(--serif); font-weight: 700; font-size: 15px; margin-top: 10px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid-title { font-weight: 600; font-size: 15px; margin-top: 10px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid-artist { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8a8a8f; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* botão flutuante */
@@ -285,7 +284,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   box-shadow: 0 6px 16px -6px rgba(20, 25, 40, .35);
 }
 .artist-photo img { width: 100%; height: 100%; object-fit: cover; }
-.artist-initials { font-family: var(--serif); font-weight: 700; }
+.artist-initials { font-weight: 600; }
 .artist-row {
   display: flex; gap: 10px; overflow-x: auto; padding: 16px 18px 6px; scrollbar-width: none;
   scroll-snap-type: x proximity; cursor: default;
