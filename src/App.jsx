@@ -7,6 +7,14 @@ import Detail from './components/Detail.jsx';
 import SortSheet, { SORTS } from './components/SortSheet.jsx';
 import PeopleSheet from './components/PeopleSheet.jsx';
 import { genreLabel } from './genres.js';
+import Artists, { groupByArtist } from './components/Artists.jsx';
+import ArtistPage from './components/ArtistPage.jsx';
+
+// rotas simples pelo endereço: #/artistas e #/artistas/<id>
+function parseRoute() {
+  const m = /^#\/artistas(?:\/(\d+))?/.exec(window.location.hash);
+  return m ? { page: 'artists', artist: m[1] ? Number(m[1]) : null } : { page: 'discs', artist: null };
+}
 import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort } from './icons.jsx';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -35,6 +43,18 @@ export default function App() {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(null);
   const searchRef = useRef(null);
+  const [route, setRoute] = useState(parseRoute);
+  const navCount = useRef(0);
+  useEffect(() => {
+    const on = () => setRoute(parseRoute());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const navigate = (hash) => { navCount.current += 1; window.location.hash = hash; };
+  const back = (fallback) => {
+    if (navCount.current > 0) { navCount.current -= 1; window.history.back(); }
+    else window.location.hash = fallback;
+  };
 
   const load = (force, list = users) => {
     setError(null);
@@ -118,7 +138,12 @@ export default function App() {
   useEffect(() => { setIndex(0); }, [genre, decade, query, sort, who]);
   const current = list[Math.min(index, list.length - 1)];
 
-  const pickGenre = (g) => { setGenre(g); setOpen(null); };
+  const pickGenre = (g) => { setGenre(g); setOpen(null); if (route.page !== 'discs') navigate('#/'); };
+  const groups = useMemo(() => groupByArtist(items), [items]);
+  const openArtist = (id) => navigate(`#/artistas/${id}`);
+  const artistGroup = route.artist ? groups.get(route.artist) : null;
+  const whereLabel = !multi ? 'na coleção' : who === 'todos' ? 'nos acervos ativos' : `na coleção de ${nameOf(who)}`;
+  const onArtists = route.page === 'artists';
   const filterArtist = (a) => { setQuery(a); setSearchOpen(true); };
 
   const extraGenre = genre !== 'todos' && !genres.some(([g]) => g === genre);
@@ -129,22 +154,25 @@ export default function App() {
       <main className="phone">
         <header className="top">
           <div>
-            <h1 className="serif">Disco</h1>
+            <nav className="tabs" aria-label="Páginas">
+              <button className={`serif ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && navigate('#/')}>Disco</button>
+              <button className={`serif ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && navigate('#/artistas')}>Artistas</button>
+            </nav>
             <p className="count">
-              {items ? `${list.length} ${list.length === 1 ? 'item' : 'itens'}` : 'carregando…'}
-              {items && list.length !== items.length ? ` de ${items.length}` : ''}
+              {!items ? 'carregando…' : onArtists ? `${groups.size} ${groups.size === 1 ? 'artista' : 'artistas'}` : `${list.length} ${list.length === 1 ? 'item' : 'itens'}`}
+              {items && !onArtists && list.length !== items.length ? ` de ${items.length}` : ''}
               {multi && <span className="count-who"> · {who === 'todos' ? 'juntas' : nameOf(who)}</span>}
             </p>
           </div>
           <div className="top-actions">
-            <button
+            {!onArtists && <button
               className="icon-btn"
               onClick={() => setView(view === 'carousel' ? 'grid' : 'carousel')}
               aria-label={view === 'carousel' ? 'Ver em grade' : 'Ver em carrossel'}
               title={view === 'carousel' ? 'Ver em grade' : 'Ver em carrossel'}
             >
               {view === 'carousel' ? <IconGrid /> : <IconCards />}
-            </button>
+            </button>}
             <button
               className={`avatars ${active.length > 1 ? 'is-stack' : ''}`}
               onClick={() => setPeopleOpen(true)}
@@ -160,6 +188,27 @@ export default function App() {
           </div>
         </header>
 
+        {onArtists && (
+          <section className="content content--artists">
+            {!items && !shownError && (
+              <div className="state">
+                <div className="spinner"><IconDisc size={56} /></div>
+                <p className="muted">Buscando seus discos no Discogs…</p>
+              </div>
+            )}
+            {shownError && <div className="state"><p>Não foi possível carregar a coleção.</p><p className="muted">{shownError}</p></div>}
+            {items && <Artists groups={groups} onOpenArtist={openArtist} onOpenRelease={setOpen} />}
+          </section>
+        )}
+        {onArtists && route.artist && items && (
+          artistGroup ? (
+            <ArtistPage group={artistGroup} whereLabel={whereLabel} onBack={() => back('#/artistas')} onOpenRelease={setOpen} />
+          ) : (
+            <div className="artist-page"><div className="state"><p>Este artista não está nos acervos ativos.</p><button className="pill" onClick={() => back('#/artistas')}>Voltar</button></div></div>
+          )
+        )}
+
+        {!onArtists && <>
         {searchOpen && (
           <div className="search">
             <IconSearch />
@@ -220,7 +269,14 @@ export default function App() {
               <button className="now" onClick={() => setOpen(current)}>
                 <h2 className="serif">{current.title}</h2>
               </button>
-              <button className="caps now-artist" onClick={() => filterArtist(current.artist)} title="Ver todos deste artista">
+              <button
+                className="caps now-artist"
+                onClick={() => {
+                  const a = current.artists?.find((x) => groups.has(x.id));
+                  a ? openArtist(a.id) : filterArtist(current.artist);
+                }}
+                title="Ver página do artista"
+              >
                 {current.artist}
               </button>
               <p className="now-meta">{[current.year, current.genres[0] && genreLabel(current.genres[0])].filter(Boolean).join(' · ')}</p>
@@ -237,6 +293,7 @@ export default function App() {
         >
           {searchOpen ? <IconClose /> : <IconSearch />}
         </button>
+        </>}
 
         {sheetOpen && (
           <SortSheet sort={sort} setSort={setSort} decades={decades} decade={decade} setDecade={setDecade} onClose={() => setSheetOpen(false)} />
@@ -253,7 +310,7 @@ export default function App() {
             onClose={() => setPeopleOpen(false)}
           />
         )}
-        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} owners={multi ? open.owners?.map(nameOf) : null} />}
+        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} owners={multi ? open.owners?.map(nameOf) : null} onOpenArtist={(id) => { setOpen(null); if (route.artist !== id) openArtist(id); }} />}
       </main>
     </div>
   );

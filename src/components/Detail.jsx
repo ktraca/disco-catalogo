@@ -17,7 +17,7 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ item, onClose, onPickGenre, owners }) {
+export default function Detail({ item, onClose, onPickGenre, owners, onOpenArtist }) {
   const [rel, setRel] = useState(null);
   const [error, setError] = useState(null);
 
@@ -45,7 +45,11 @@ export default function Detail({ item, onClose, onPickGenre, owners }) {
           <Cover src={rel?.image || item.cover} alt={item.title} eager />
         </div>
         <h2 className="serif detail-title">{item.title}</h2>
-        <p className="caps detail-artist">{item.artist}</p>
+        {onOpenArtist && item.artists?.some((x) => x.id && x.id !== 194) ? (
+          <button className="caps detail-artist" onClick={() => onOpenArtist(item.artists.find((x) => x.id && x.id !== 194).id)}>{item.artist}</button>
+        ) : (
+          <p className="caps detail-artist">{item.artist}</p>
+        )}
         <p className="detail-meta">
           {[item.year || rel?.released, item.label, item.format].filter(Boolean).join(' · ')}
           {rel?.country ? ` · ${rel.country}` : ''}

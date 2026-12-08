@@ -1,11 +1,18 @@
 // Cliente: fala só com o nosso proxy (/api/discogs). O token nunca passa por aqui.
 
-const COLLECTION_KEY = 'disco:collection:v2:';
+const COLLECTION_KEY = 'disco:collection:v3:';
 const COLLECTION_TTL = 30 * 60 * 1000; // 30 min
 const RELEASE_PREFIX = 'disco:release:v1:';
 
-async function get(params) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function get(params, tries = 2) {
   const res = await fetch('/api/discogs?' + new URLSearchParams(params));
+  if (res.status === 429 && tries > 0) {
+    // limite de requisições do Discogs: espera um pouco e tenta de novo
+    await sleep(4000);
+    return get(params, tries - 1);
+  }
   let data = {};
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
@@ -31,6 +38,7 @@ function normalize(r) {
     instanceId: r.instance_id,
     title: b.title || 'Sem título',
     artist: artistName(b.artists) || 'Artista desconhecido',
+    artists: (b.artists || []).map((a) => ({ id: a.id, name: (a.name || '').replace(/\s\(\d+\)$/, '') })),
     year: b.year || null,
     genres: b.genres || [],
     styles: b.styles || [],
@@ -105,4 +113,54 @@ export async function loadRelease(id) {
 
 export async function loadProfile(user) {
   try { return await get({ type: 'profile', user }); } catch { return { username: user }; }
+}
+
+// Artistas: foto e biografia. Carregados um por vez (o Discogs permite ~60 chamadas/min)
+// e guardados no navegador por 30 dias.
+const ARTIST_PREFIX = 'disco:artist:v1:';
+const ARTIST_TTL = 30 * 24 * 60 * 60 * 1000;
+const artistMem = new Map();
+let artistQueue = Promise.resolve();
+
+export function cachedArtist(id) {
+  try {
+    const c = JSON.parse(localStorage.getItem(ARTIST_PREFIX + id) || 'null');
+    if (c && Date.now() - c.at < ARTIST_TTL) return c.data;
+  } catch { /* ignore */ }
+  return null;
+}
+
+export function loadArtist(id, { priority = false } = {}) {
+  if (artistMem.has(id)) return artistMem.get(id);
+  const hit = cachedArtist(id);
+  if (hit) return Promise.resolve(hit);
+  const fetchIt = () =>
+    get({ type: 'artist', id }).then((data) => {
+      try { localStorage.setItem(ARTIST_PREFIX + id, JSON.stringify({ at: Date.now(), data })); } catch { /* cheio */ }
+      return data;
+    });
+  let p;
+  if (priority) {
+    p = fetchIt(); // página do artista aberta: não espera a fila
+  } else {
+    p = artistQueue.then(fetchIt);
+    artistQueue = p.catch(() => {}).then(() => sleep(1100));
+  }
+  artistMem.set(id, p);
+  p.catch(() => artistMem.delete(id));
+  return p;
+}
+
+// Remove a marcação do Discogs ([a=Nome], [l=Selo], [url=...]texto[/url], [b] etc.)
+export function cleanBio(text = '') {
+  return text
+    .replace(/\[(a|l|m|r)=([^\]]+)\]/g, '$2')
+    .replace(/\[(a|l|m|r)\d+\]/g, '')
+    .replace(/\[url=[^\]]*\]([\s\S]*?)\[\/url\]/g, '$1')
+    .replace(/\[\/?(b|i|u)\]/g, '')
+    .replace(/ \(\d+\)/g, '')
+    .replace(/ {2,}/g, ' ')
+    .replace(/\r/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }

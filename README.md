@@ -32,7 +32,8 @@ O token é gerado em <https://www.discogs.com/settings/developers>. Se ele vazar
 ## Como funciona (parte técnica)
 
 - **Front-end:** React + Vite (`src/`).
-- **Proxy do Discogs:** `server/discogs.js`. O navegador só chama `/api/discogs`; o proxy adiciona o token e repassa para `api.discogs.com`. **Os tokens nunca vão para o navegador nem para o repositório.** Ele só aceita: lista de usuários, coleção de um usuário configurado, um lançamento (`/releases/:id`) e o perfil (sem e-mail).
+- **Proxy do Discogs:** `server/discogs.js`. O navegador só chama `/api/discogs`; o proxy adiciona o token e repassa para `api.discogs.com`. **Os tokens nunca vão para o navegador nem para o repositório.** Ele só aceita: lista de usuários, coleção de um usuário configurado, um lançamento (`/releases/:id`), um artista (`/artists/:id`, foto e biografia) e o perfil (sem e-mail).
+- Fotos e biografias dos artistas são buscadas aos poucos, conforme os cards aparecem na tela (o Discogs permite cerca de 60 consultas por minuto), e ficam guardadas no navegador por 30 dias. Na primeira visita à página de Artistas as fotos vão aparecendo em sequência.
   - Na Vercel roda como função serverless (`api/discogs.js`); no computador, dentro do Vite (`vite.config.js`).
 - As coleções ficam em cache no navegador por 30 minutos e as listas de faixas ficam em cache permanente. Para buscar discos novos na hora: toque nas fotos → **Atualizar com o Discogs**.
 
@@ -50,11 +51,12 @@ npm run dev                  # http://localhost:5173
 
 | Ação | Como |
 | --- | --- |
+| Ver os artistas | Toque em **Artistas** no topo. Cada card tem a foto e os discos; toque no card para ver a biografia e todos os discos do artista |
+| Ir para um artista a partir de um disco | Toque no nome do artista abaixo da capa ou na tela de faixas |
 | Escolher coleção (cada um ou todas) | Toque nas fotos no canto superior direito |
 | Navegar | Deslize as capas, use as setas do teclado ou toque nos pontos |
 | Ver faixas | Toque na capa da frente ou no título |
 | Filtrar por gênero | Chips no topo (ou toque num gênero/estilo dentro do disco) |
 | Ordenar / filtrar por década | Botão ⇅ ao lado dos chips |
-| Todos os discos de um artista | Toque no nome do artista abaixo da capa |
 | Buscar | Botão redondo no canto inferior |
 | Grade ↔ carrossel | Botão de quadradinhos no topo |

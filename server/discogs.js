@@ -1,6 +1,6 @@
 // Proxy mínimo para a API do Discogs.
 // Os tokens ficam só no servidor (variáveis de ambiente) e nunca chegam ao navegador.
-// Só quatro tipos de chamada são permitidos, e só para os usuários configurados,
+// Só alguns tipos de chamada são permitidos, e só para os usuários configurados,
 // para que o proxy não vire um acesso aberto às contas.
 //
 // Variáveis:
@@ -69,6 +69,27 @@ export async function discogsRequest(query = {}, env = process.env) {
     if (!/^\d{1,12}$/.test(String(id || ''))) return { status: 400, body: { error: 'id inválido' } };
     const r = await call(`/releases/${id}`, env.DISCOGS_TOKEN);
     return { ...r, cache: 'public, s-maxage=86400, stale-while-revalidate=604800' };
+  }
+
+  if (type === 'artist') {
+    if (!/^\d{1,12}$/.test(String(id || ''))) return { status: 400, body: { error: 'id inválido' } };
+    const r = await call(`/artists/${id}`, env.DISCOGS_TOKEN);
+    if (r.status !== 200) return r;
+    const b = r.body;
+    const img = (b.images || []).find((i) => i.type === 'primary') || (b.images || [])[0];
+    return {
+      status: 200,
+      body: {
+        id: b.id,
+        name: b.name,
+        realname: b.realname || null,
+        profile: b.profile || '',
+        image: img?.uri || null,
+        thumb: img?.uri150 || null,
+        uri: b.uri || `https://www.discogs.com/artist/${b.id}`,
+      },
+      cache: 'public, s-maxage=604800, stale-while-revalidate=2592000',
+    };
   }
 
   if (type === 'profile') {
