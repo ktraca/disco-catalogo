@@ -57,9 +57,9 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
         </div>
         <h2 className="display detail-title">{item.title}</h2>
         {onOpenArtist && item.artists?.some((x) => x.id && x.id !== 194) ? (
-          <button className="caps detail-artist" onClick={() => onOpenArtist(item.artists.find((x) => x.id && x.id !== 194).id)}>{item.artist}</button>
+          <button className="artist-name detail-artist" onClick={() => onOpenArtist(item.artists.find((x) => x.id && x.id !== 194).id)}>{item.artist}</button>
         ) : (
-          <p className="caps detail-artist">{item.artist}</p>
+          <p className="artist-name detail-artist">{item.artist}</p>
         )}
         <p className="detail-meta">
           {[item.year || rel?.released, item.label].filter(Boolean).join(' · ')}

@@ -320,7 +320,7 @@ export default function App() {
                 <h2 className="display">{current.title}</h2>
               </button>
               <button
-                className="caps now-artist"
+                className="artist-name now-artist"
                 onClick={() => {
                   const a = current.artists?.find((x) => groups.has(x.id));
                   a ? openArtist(a.id) : filterArtist(current.artist);
