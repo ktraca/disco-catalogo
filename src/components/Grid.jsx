@@ -9,7 +9,7 @@ function GridItem({ item, isFav, selecting, selected, onOpen, onToggle, onLongPr
       className={`grid-item ${selecting ? 'is-selecting' : ''} ${selected ? 'is-selected' : ''}`}
       {...(selecting ? {} : lp.handlers)}
       onClick={() => {
-        if (!selecting && lp.consumed()) return;
+        if (lp.consumed()) return;
         selecting ? onToggle(item) : onOpen(item);
       }}
       aria-pressed={selecting ? selected : undefined}
@@ -17,7 +17,7 @@ function GridItem({ item, isFav, selecting, selected, onOpen, onToggle, onLongPr
       <span className="grid-cover">
         <Cover src={item.cover || item.thumb} alt={item.title} />
         {selecting ? (
-          <span className="sel-mark">{selected ? <IconStar filled size={16} /> : null}</span>
+          <span className="sel-mark">{selected ? <IconCheck /> : null}</span>
         ) : (
           isFav && <span className="fav-badge"><IconStar filled size={13} /></span>
         )}

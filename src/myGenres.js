@@ -40,6 +40,22 @@ export function useMyGenres() {
     [update]
   );
 
+  const setTagsBatch = useCallback(
+    (ids, add, remove) =>
+      update((cur) => {
+        const tags = { ...(cur.tags || {}) };
+        const addC = add.map(cleanName).filter(Boolean);
+        ids.forEach((id) => {
+          const next = [...new Set([...(tags[id] || []).filter((g) => !remove.includes(g)), ...addC])].slice(0, 20);
+          if (next.length) tags[id] = next;
+          else delete tags[id];
+        });
+        const custom = [...new Set([...(cur.custom || []), ...addC.filter((g) => !SUGGESTED.includes(g))])];
+        return { tags, custom };
+      }),
+    [update]
+  );
+
   // quantos discos usam cada gênero
   const counts = useMemo(() => {
     const c = new Map();
@@ -47,5 +63,5 @@ export function useMyGenres() {
     return c;
   }, [data]);
 
-  return { tagsOf, setTags, counts, custom: data.custom || [], sync };
+  return { tagsOf, setTags, setTagsBatch, counts, custom: data.custom || [], sync };
 }

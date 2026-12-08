@@ -3,9 +3,39 @@ import Cover from './Cover.jsx';
 import ArtistPhoto from './ArtistPhoto.jsx';
 import { cachedArtist, cleanBio } from '../api.js';
 import { discos } from './Artists.jsx';
-import { IconBack } from '../icons.jsx';
+import { IconBack, IconCheck, IconStar } from '../icons.jsx';
+import { useLongPress } from '../useLongPress.js';
 
-export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease, z }) {
+function AlbumCard({ it, selecting, selected, isFav, onOpen, onToggle, onLongPress }) {
+  const lp = useLongPress(() => onLongPress?.(it));
+  return (
+    <button
+      className={`album-card ${selecting ? 'is-selecting' : ''} ${selected ? 'is-selected' : ''}`}
+      {...(selecting ? {} : lp.handlers)}
+      onClick={() => {
+        if (lp.consumed()) return;
+        selecting ? onToggle(it) : onOpen(it);
+      }}
+    >
+      <span className="album-cover">
+        <Cover src={it.cover || it.thumb} alt={it.title} />
+        {selecting ? (
+          <span className="sel-mark">{selected ? <IconCheck /> : null}</span>
+        ) : (
+          isFav && <span className="fav-badge"><IconStar filled size={13} /></span>
+        )}
+      </span>
+      <span className="album-card-body">
+        <strong>{it.title}</strong>
+        <span>{it.artist}</span>
+        {it.label && <small>{it.label}</small>}
+        {it.year ? <small>{it.year}</small> : null}
+      </span>
+    </button>
+  );
+}
+
+export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease, z, selecting, favs, onToggleSelect, onLongPress }) {
   const [data, setData] = useState(() => cachedArtist(group.id));
   const [expanded, setExpanded] = useState(false);
   const bio = data ? data.bio ?? cleanBio(data.profile) : '';
@@ -43,15 +73,16 @@ export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease, z
 
         <div className="album-grid">
           {group.items.map((it) => (
-            <button key={it.id} className="album-card" onClick={() => onOpenRelease(it)}>
-              <Cover src={it.cover || it.thumb} alt={it.title} />
-              <span className="album-card-body">
-                <strong>{it.title}</strong>
-                <span>{it.artist}</span>
-                {it.label && <small>{it.label}</small>}
-                {it.year ? <small>{it.year}</small> : null}
-              </span>
-            </button>
+            <AlbumCard
+              key={it.id}
+              it={it}
+              selecting={!!selecting}
+              selected={selecting?.has(it.id)}
+              isFav={favs?.has(it.id)}
+              onOpen={onOpenRelease}
+              onToggle={onToggleSelect}
+              onLongPress={onLongPress}
+            />
           ))}
         </div>
       </div>

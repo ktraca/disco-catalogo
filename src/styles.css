@@ -403,3 +403,27 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .slide-prev { animation: slidePrev .28s cubic-bezier(.22, .9, .3, 1); }
 @keyframes slideNext { from { transform: translateX(40px); opacity: 0; } }
 @keyframes slidePrev { from { transform: translateX(-40px); opacity: 0; } }
+
+/* edição em lote */
+.select-layer { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+.select-layer > * { pointer-events: auto; }
+.select-layer .select-bar { position: relative; padding: 26px 14px 12px; gap: 8px; }
+.select-layer .select-hint { margin: 0; padding: 6px 0 8px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.select-actions { display: flex; gap: 6px; }
+.select-btn--icon { display: inline-flex; align-items: center; gap: 5px; }
+.select-btn--icon svg { color: #d9a514; }
+.select-btn:disabled { opacity: .35; }
+.select-title { font-size: 14px; white-space: nowrap; }
+.cloud-word.is-partial { background: #fff; border: 1.5px dashed #9a9aa0; color: #444; }
+.album-cover { position: relative; display: block; }
+.album-card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.album-card.is-selecting:not(.is-selected) .cover { opacity: .55; }
+.album-card.is-selected { outline: 2px solid var(--ink); outline-offset: -2px; }
+.grid-item.is-selected .sel-mark, .album-card.is-selected .sel-mark { color: #fff; }
+.phone { overflow: clip; }
+.select-layer .select-bar { justify-content: space-between; }
+.select-btn--round { width: 38px; padding: 0; display: grid; place-items: center; flex: none; }
+.select-btn--round svg { width: 18px; height: 18px; }
+.select-btn--fav { color: #d9a514; }
+.select-layer .select-title { flex: 1; text-align: center; }
+.album-card.is-selected .sel-mark { background: var(--ink); border-color: var(--ink); }

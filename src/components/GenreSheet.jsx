@@ -3,15 +3,15 @@ import { SUGGESTED, cleanName } from '../myGenres.js';
 import { IconPlus } from '../icons.jsx';
 
 // Nuvem de gêneros para escolher vários; os mais usados aparecem primeiro e maiores.
-export default function GenreSheet({ z, item, initial, counts, custom, onSave, onClose }) {
+export default function GenreSheet({ z, title, initial, partial = [], counts, custom, onSave, onClose }) {
   const [sel, setSel] = useState(() => new Set(initial));
   const [extra, setExtra] = useState([]);
   const [text, setText] = useState('');
 
   const options = useMemo(() => {
     const used = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([g]) => g);
-    return [...new Set([...initial, ...extra, ...used, ...custom, ...SUGGESTED])];
-  }, [counts, custom, initial, extra]);
+    return [...new Set([...initial, ...partial, ...extra, ...used, ...custom, ...SUGGESTED])];
+  }, [counts, custom, initial, partial, extra]);
   const max = Math.max(1, ...counts.values());
 
   const toggle = (g) => setSel((cur) => { const n = new Set(cur); n.has(g) ? n.delete(g) : n.add(g); return n; });
@@ -29,15 +29,18 @@ export default function GenreSheet({ z, item, initial, counts, custom, onSave, o
         <div className="sheet-grip" />
         <div className="genre-head">
           <h3 className="display">Gêneros</h3>
-          <span>{item.title}</span>
+          <span>{title}</span>
         </div>
-        <p className="genre-help">Toque para escolher um ou mais. Os mais usados na sua coleção aparecem maiores.</p>
+        <p className="genre-help">
+          Toque para escolher um ou mais. Os mais usados na sua coleção aparecem maiores.
+          {partial.length > 0 && ' Os tracejados estão só em parte dos discos: toque para aplicar em todos.'}
+        </p>
         <div className="cloud">
           {options.map((g) => {
             const n = counts.get(g) || 0;
             const size = 13 + Math.round((n / max) * 7);
             return (
-              <button key={g} className={`cloud-word ${sel.has(g) ? 'is-on' : ''}`} style={{ fontSize: size }} onClick={() => toggle(g)}>
+              <button key={g} className={`cloud-word ${sel.has(g) ? 'is-on' : partial.includes(g) ? 'is-partial' : ''}`} style={{ fontSize: size }} onClick={() => toggle(g)}>
                 {g}{n > 0 && <small>{n}</small>}
               </button>
             );

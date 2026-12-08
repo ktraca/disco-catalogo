@@ -84,7 +84,7 @@ npm run dev                  # http://localhost:5173
 | Ordenar / filtrar por década | Botão ⇅ ao lado dos chips |
 | Buscar | Botão redondo no canto inferior |
 | Favoritar um disco | Toque na estrela no canto da capa, na tela do disco |
-| Favoritar vários de uma vez | Segure uma capa no catálogo por um instante, toque nas capas que quiser e depois em **Salvar** |
+| Editar vários de uma vez | Segure um disco (catálogo ou página do artista) por um instante, toque nos outros e use o cabeçalho: ⭐ favorita (ou desfavorita) todos, **Gêneros** aplica gêneros a todos |
 | Ver só os favoritos | Chip **favoritos**, logo depois de "todos" |
 | Trocar de filtro na grade | Arraste o dedo para os lados sobre a grade |
 | Próximo / anterior disco | Na tela do disco, arraste para os lados (segue a ordem da lista de onde você abriu: filtro atual, artista etc.) |

@@ -193,11 +193,10 @@ export default function App() {
   const favCount = (items || []).filter((it) => favs.has(it.id)).length;
 
   // marcação em lote: começa com os favoritos atuais e já marca o disco que foi segurado
+  // modo de seleção (segurar um disco): escolhe vários e aplica favoritos ou gêneros de uma vez
   const startSelecting = (item) => {
-    const draft = new Set(favs);
-    if (item) draft.add(item.id);
     setSearchOpen(false);
-    setSelecting(draft);
+    setSelecting(new Set(item ? [item.id] : []));
     if (!inSelect) nav.push({ type: 'select' });
   };
   const toggleDraft = (item) =>
@@ -206,9 +205,17 @@ export default function App() {
       next.has(item.id) ? next.delete(item.id) : next.add(item.id);
       return next;
     });
-  const finishSelecting = (keep) => { if (keep && selecting) saveFavs(selecting); setSelecting(null); nav.closeType('select'); };
+  const finishSelecting = () => { setSelecting(null); nav.closeType('select'); };
   const selActive = inSelect && selecting;
-  const draftCount = selActive ? (items || []).filter((it) => selecting.has(it.id)).length : 0;
+  const selCount = selActive ? selecting.size : 0;
+  const selAllFav = selActive && selCount > 0 && [...selecting].every((id) => favs.has(id));
+  const applyFavorites = () => {
+    const next = new Set(favs);
+    selecting.forEach((id) => (selAllFav ? next.delete(id) : next.add(id)));
+    saveFavs(next);
+    finishSelecting();
+  };
+  const openBatchGenres = () => selCount > 0 && nav.push({ type: 'genres', batch: [...selecting] });
   const activeFilters = (decade != null ? 1 : 0) + (sort !== 'added' ? 1 : 0);
 
   return (
@@ -299,15 +306,7 @@ export default function App() {
           )}
         </nav>
 
-        {selActive && (
-          <div className="select-bar" role="toolbar" aria-label="Marcar favoritos">
-            <button className="select-btn" onClick={() => finishSelecting(false)}>Cancelar</button>
-            <span className="select-title"><IconStar filled size={15} /> {draftCount} {draftCount === 1 ? 'favorito' : 'favoritos'}</span>
-            <button className="select-btn select-btn--save" onClick={() => finishSelecting(true)}>Salvar</button>
-          </div>
-        )}
         {favSync === 'erro' && !selActive && <p className="select-hint sync-err">Não consegui sincronizar os favoritos agora; eles ficaram salvos neste aparelho.</p>}
-        {selActive && <p className="select-hint">Toque nas capas para marcar ou desmarcar</p>}
 
         <section ref={contentRef} className={`content content--${selActive ? 'grid' : view}`}>
           {items && failed.length > 0 && !shownError && (
@@ -397,7 +396,7 @@ export default function App() {
           if (entry.type === 'artist') {
             const group = groups.get(entry.id);
             return group ? (
-              <ArtistPage key={i} z={z} group={group} whereLabel={whereLabel} onBack={() => nav.closeAt(i)} onOpenRelease={(it) => setOpen(it, group.items)} />
+              <ArtistPage key={i} z={z} group={group} whereLabel={whereLabel} onBack={() => nav.closeAt(i)} onOpenRelease={(it) => setOpen(it, group.items)} selecting={selActive || null} favs={favs} onToggleSelect={toggleDraft} onLongPress={startSelecting} />
             ) : (
               <div key={i} className="artist-page" style={{ zIndex: z }}>
                 <div className="state"><p>Este artista não está nos acervos ativos.</p><button className="pill" onClick={() => nav.closeAt(i)}>Voltar</button></div>
@@ -436,18 +435,59 @@ export default function App() {
               />
             );
           }
+          if (entry.type === 'genres' && entry.batch) {
+            // lote: gêneros que todos os selecionados têm já vêm marcados; os que só alguns têm aparecem "parciais"
+            const lists = entry.batch.map((id) => tagsOf(id));
+            const all = lists.length ? lists.reduce((acc, l) => acc.filter((g) => l.includes(g))) : [];
+            const some = [...new Set(lists.flat())].filter((g) => !all.includes(g));
+            return (
+              <GenreSheet
+                key={i}
+                z={z}
+                title={`${entry.batch.length} ${entry.batch.length === 1 ? 'disco selecionado' : 'discos selecionados'}`}
+                initial={all}
+                partial={some}
+                counts={genreCounts}
+                custom={myGenres.custom}
+                onSave={(chosen) => {
+                  // marcados: entram em todos; desmarcados que todos tinham: saem de todos; parciais intocados ficam como estão
+                  const remove = all.filter((g) => !chosen.includes(g));
+                  myGenres.setTagsBatch(entry.batch, chosen, remove);
+                  finishSelecting();
+                }}
+                onClose={() => nav.closeAt(i)}
+              />
+            );
+          }
           if (entry.type === 'genres') {
             return (
               <GenreSheet
                 key={i}
                 z={z}
-                item={entry.item}
+                title={entry.item.title}
                 initial={tagsOf(entry.item.id)}
                 counts={genreCounts}
                 custom={myGenres.custom}
                 onSave={(list) => { myGenres.setTags(entry.item.id, list); nav.closeAt(i); }}
                 onClose={() => nav.closeAt(i)}
               />
+            );
+          }
+          if (entry.type === 'select' && selActive) {
+            return (
+              <div key={i} className="select-layer" style={{ zIndex: z }}>
+                <div className="select-bar" role="toolbar" aria-label="Edição em lote">
+                  <button className="select-btn select-btn--round" onClick={finishSelecting} aria-label="Cancelar" title="Cancelar"><IconClose /></button>
+                  <span className="select-title">{selCount} {selCount === 1 ? 'selecionado' : 'selecionados'}</span>
+                  <div className="select-actions">
+                    <button className="select-btn select-btn--round select-btn--fav" onClick={applyFavorites} disabled={!selCount} aria-label={selAllFav ? 'Remover dos favoritos' : 'Favoritar'} title={selAllFav ? 'Remover dos favoritos' : 'Favoritar'}>
+                      <IconStar filled={selAllFav} size={18} />
+                    </button>
+                    <button className="select-btn select-btn--save" onClick={openBatchGenres} disabled={!selCount}>Gêneros</button>
+                  </div>
+                </div>
+                <p className="select-hint">Toque nos discos para escolher</p>
+              </div>
             );
           }
           return null;
