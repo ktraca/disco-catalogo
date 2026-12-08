@@ -427,3 +427,6 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .select-btn--fav { color: #d9a514; }
 .select-layer .select-title { flex: 1; text-align: center; }
 .album-card.is-selected .sel-mark { background: var(--ink); border-color: var(--ink); }
+
+/* capas com cantos retos, sem arredondamento, em todas as telas */
+.card, .cover, .grid-cover, .grid-item .cover, .detail-cover, .artist-row-item, .album-card, .album-cover { border-radius: 0; }
