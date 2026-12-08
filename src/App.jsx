@@ -344,7 +344,7 @@ export default function App() {
           {items && list.length > 0 && view === 'carousel' && !selActive && current && (
             <>
               <Carousel items={list} index={Math.min(index, list.length - 1)} setIndex={setIndex} onOpen={setOpen} favs={favs} onLongPress={startSelecting} />
-              <p className="hint">Deslize · toque para ver as faixas · segure para favoritar</p>
+              <p className="hint">Deslize · toque para ver as faixas · segure para editar em lote</p>
               <button className="now" onClick={() => setOpen(current)}>
                 <h2 className="display">{current.title}</h2>
               </button>
@@ -358,7 +358,7 @@ export default function App() {
               >
                 {current.artist}
               </button>
-              <p className="now-meta">{[current.year, tagsOf(current.id)[0]].filter(Boolean).join(' · ')}</p>
+              <p className="now-meta">{current.year || ''}</p>
               <Dots count={list.length} index={Math.min(index, list.length - 1)} setIndex={setIndex} />
             </>
           )}
