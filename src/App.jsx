@@ -44,7 +44,7 @@ export default function App() {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(null);
   const searchRef = useRef(null);
-  const { favs, toggle: toggleFav, save: saveFavs } = useFavorites();
+  const { favs, toggle: toggleFav, save: saveFavs, sync: favSync } = useFavorites();
   const [selecting, setSelecting] = useState(null); // Set com a marcação em andamento
   const [route, setRoute] = useState(parseRoute);
   const navCount = useRef(0);
@@ -267,6 +267,7 @@ export default function App() {
             <button className="select-btn select-btn--save" onClick={() => finishSelecting(true)}>Salvar</button>
           </div>
         )}
+        {favSync === 'erro' && !selecting && <p className="select-hint sync-err">Não consegui sincronizar os favoritos agora; eles ficaram salvos neste aparelho.</p>}
         {selecting && <p className="select-hint">Toque nas capas para marcar ou desmarcar</p>}
 
         <section className={`content content--${selecting ? 'grid' : view}`}>

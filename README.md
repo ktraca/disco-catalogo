@@ -31,7 +31,16 @@ O token é gerado em <https://www.discogs.com/settings/developers>. Se ele vazar
 
 ## Favoritos
 
-Os favoritos ficam guardados **no aparelho e no navegador** em que foram marcados (não são enviados ao Discogs). Limpar os dados do navegador apaga os favoritos.
+Os favoritos valem para a casa toda (um disco favoritado aparece como favorito em qualquer coleção ativa).
+
+Sem configuração, ficam guardados só no aparelho em que foram marcados. Para **sincronizar entre todos os aparelhos**, ative um banco gratuito na Vercel (uma vez só, uns 4 cliques):
+
+1. Na Vercel, abra o projeto **disco-catalogo** e clique na aba **Storage**.
+2. Clique em **Create Database** (ou "Connect Database"), escolha **Upstash** → **Redis** e clique em **Continue**.
+3. Escolha o plano **Free**, a região mais próxima (ex.: São Paulo, se houver) e confirme. Na tela seguinte, deixe marcado o projeto **disco-catalogo** em todos os ambientes e clique em **Connect**.
+4. Vá em **Deployments → ⋯ (no deploy mais recente) → Redeploy**.
+
+Pronto. Na primeira vez que você abrir o app, os favoritos que já estavam no aparelho são enviados para o banco; depois disso, todos os aparelhos veem a mesma lista. A Vercel cria sozinha as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`, não precisa copiar nada.
 
 ## Biografias em português
 

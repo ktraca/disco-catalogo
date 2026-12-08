@@ -365,3 +365,4 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 }
 .fav-toggle:active { transform: scale(.9); }
 .fav-toggle.is-on { color: #e0a800; }
+.sync-err { color: #a24a32; padding: 0 22px; }
