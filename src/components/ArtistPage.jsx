@@ -5,14 +5,14 @@ import { cachedArtist, cleanBio } from '../api.js';
 import { discos } from './Artists.jsx';
 import { IconBack } from '../icons.jsx';
 
-export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease }) {
+export default function ArtistPage({ group, whereLabel, onBack, onOpenRelease, z }) {
   const [data, setData] = useState(() => cachedArtist(group.id));
   const [expanded, setExpanded] = useState(false);
   const bio = data ? data.bio ?? cleanBio(data.profile) : '';
   const long = bio.length > 320;
 
   return (
-    <div className="artist-page">
+    <div className="artist-page" style={{ zIndex: z }}>
       <div className="artist-page-bar">
         <button className="icon-btn" onClick={onBack} aria-label="Voltar"><IconBack /></button>
         <span className="display">Artista</span>

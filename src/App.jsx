@@ -17,6 +17,7 @@ function parseRoute() {
 }
 import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort, IconStar } from './icons.jsx';
 import { useFavorites } from './favorites.js';
+import { useNavStack } from './nav.js';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 const stripArticle = (s) => s.replace(/^(the|a|an|os|as|o|el|la|los|las|le|les)\s+/i, '');
@@ -33,31 +34,37 @@ export default function App() {
   const [profiles, setProfiles] = useState({});
   const [error, setError] = useState(null);
   const [who, setWho] = useState(prefs.who || 'todos');
-  const [peopleOpen, setPeopleOpen] = useState(false);
   const [view, setView] = useState(prefs.view || 'carousel');
   const [sort, setSort] = useState(prefs.sort || 'added');
   const [genre, setGenre] = useState('todos');
   const [decade, setDecade] = useState(null);
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [index, setIndex] = useState(0);
-  const [open, setOpen] = useState(null);
   const searchRef = useRef(null);
   const { favs, toggle: toggleFav, save: saveFavs, sync: favSync } = useFavorites();
   const [selecting, setSelecting] = useState(null); // Set com a marcação em andamento
   const [route, setRoute] = useState(parseRoute);
-  const navCount = useRef(0);
+  const nav = useNavStack();
+  const top = nav.stack[nav.stack.length - 1];
+  const sheetOpen = top?.type === 'sort';
+  const peopleOpen = top?.type === 'people';
+  const setSheetOpen = (v) => (v ? nav.push({ type: 'sort' }) : nav.closeType('sort'));
+  const setPeopleOpen = (v) => (v ? nav.push({ type: 'people' }) : nav.closeType('people'));
+  const setOpen = (item) => (item ? nav.push({ type: 'detail', item }) : nav.closeType('detail'));
+  const inSelect = nav.stack.some((e) => e.type === 'select');
   useEffect(() => {
     const on = () => setRoute(parseRoute());
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const navigate = (hash) => { navCount.current += 1; window.location.hash = hash; };
-  const back = (fallback) => {
-    if (navCount.current > 0) { navCount.current -= 1; window.history.back(); }
-    else window.location.hash = fallback;
+  // abas (Disco / Artistas) não entram no histórico: trocar de aba não é "voltar"
+  const setTab = (hash) => {
+    nav.reset();
+    window.history.replaceState(window.history.state, '', hash);
+    setRoute(parseRoute());
   };
+
 
   const load = (force, list = users) => {
     setError(null);
@@ -142,10 +149,9 @@ export default function App() {
   useEffect(() => { setIndex(0); }, [genre, decade, query, sort, who]);
   const current = list[Math.min(index, list.length - 1)];
 
-  const pickGenre = (g) => { setGenre(g); setOpen(null); if (route.page !== 'discs') navigate('#/'); };
+  const pickGenre = (g) => { setGenre(g); setTab('#/'); };
   const groups = useMemo(() => groupByArtist(items), [items]);
-  const openArtist = (id) => navigate(`#/artistas/${id}`);
-  const artistGroup = route.artist ? groups.get(route.artist) : null;
+  const openArtist = (id) => nav.push({ type: 'artist', id });
   const whereLabel = !multi ? 'na coleção' : who === 'todos' ? 'nos acervos ativos' : `na coleção de ${nameOf(who)}`;
   const onArtists = route.page === 'artists';
   const filterArtist = (a) => { setQuery(a); setSearchOpen(true); };
@@ -159,6 +165,7 @@ export default function App() {
     if (item) draft.add(item.id);
     setSearchOpen(false);
     setSelecting(draft);
+    if (!inSelect) nav.push({ type: 'select' });
   };
   const toggleDraft = (item) =>
     setSelecting((cur) => {
@@ -166,8 +173,9 @@ export default function App() {
       next.has(item.id) ? next.delete(item.id) : next.add(item.id);
       return next;
     });
-  const finishSelecting = (keep) => { if (keep) saveFavs(selecting); setSelecting(null); };
-  const draftCount = selecting ? (items || []).filter((it) => selecting.has(it.id)).length : 0;
+  const finishSelecting = (keep) => { if (keep && selecting) saveFavs(selecting); setSelecting(null); nav.closeType('select'); };
+  const selActive = inSelect && selecting;
+  const draftCount = selActive ? (items || []).filter((it) => selecting.has(it.id)).length : 0;
   const activeFilters = (decade != null ? 1 : 0) + (sort !== 'added' ? 1 : 0);
 
   return (
@@ -176,8 +184,8 @@ export default function App() {
         <header className="top">
           <div>
             <nav className="tabs" aria-label="Páginas">
-              <button className={`display ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && navigate('#/')}>Disco</button>
-              <button className={`display ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && navigate('#/artistas')}>Artistas</button>
+              <button className={`display ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && setTab('#/')}>Disco</button>
+              <button className={`display ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && setTab('#/artistas')}>Artistas</button>
             </nav>
             <p className="count">
               {!items ? 'carregando…' : onArtists ? `${groups.size} ${groups.size === 1 ? 'artista' : 'artistas'}` : `${list.length} ${list.length === 1 ? 'item' : 'itens'}`}
@@ -221,13 +229,6 @@ export default function App() {
             {items && <Artists groups={groups} onOpenArtist={openArtist} onOpenRelease={setOpen} />}
           </section>
         )}
-        {onArtists && route.artist && items && (
-          artistGroup ? (
-            <ArtistPage group={artistGroup} whereLabel={whereLabel} onBack={() => back('#/artistas')} onOpenRelease={setOpen} />
-          ) : (
-            <div className="artist-page"><div className="state"><p>Este artista não está nos acervos ativos.</p><button className="pill" onClick={() => back('#/artistas')}>Voltar</button></div></div>
-          )
-        )}
 
         {!onArtists && <>
         {searchOpen && (
@@ -260,17 +261,17 @@ export default function App() {
           ))}
         </nav>
 
-        {selecting && (
+        {selActive && (
           <div className="select-bar" role="toolbar" aria-label="Marcar favoritos">
             <button className="select-btn" onClick={() => finishSelecting(false)}>Cancelar</button>
             <span className="select-title"><IconStar filled size={15} /> {draftCount} {draftCount === 1 ? 'favorito' : 'favoritos'}</span>
             <button className="select-btn select-btn--save" onClick={() => finishSelecting(true)}>Salvar</button>
           </div>
         )}
-        {favSync === 'erro' && !selecting && <p className="select-hint sync-err">Não consegui sincronizar os favoritos agora; eles ficaram salvos neste aparelho.</p>}
-        {selecting && <p className="select-hint">Toque nas capas para marcar ou desmarcar</p>}
+        {favSync === 'erro' && !selActive && <p className="select-hint sync-err">Não consegui sincronizar os favoritos agora; eles ficaram salvos neste aparelho.</p>}
+        {selActive && <p className="select-hint">Toque nas capas para marcar ou desmarcar</p>}
 
-        <section className={`content content--${selecting ? 'grid' : view}`}>
+        <section className={`content content--${selActive ? 'grid' : view}`}>
           {items && failed.length > 0 && !shownError && (
             <p className="banner">Não consegui carregar a coleção de {failed.map(nameOf).join(' e ')}: {collections[failed[0]].error}</p>
           )}
@@ -303,7 +304,7 @@ export default function App() {
             </div>
           )}
 
-          {items && list.length > 0 && view === 'carousel' && !selecting && current && (
+          {items && list.length > 0 && view === 'carousel' && !selActive && current && (
             <>
               <Carousel items={list} index={Math.min(index, list.length - 1)} setIndex={setIndex} onOpen={setOpen} favs={favs} onLongPress={startSelecting} />
               <p className="hint">Deslize · toque para ver as faixas · segure para favoritar</p>
@@ -324,12 +325,12 @@ export default function App() {
               <Dots count={list.length} index={Math.min(index, list.length - 1)} setIndex={setIndex} />
             </>
           )}
-          {items && list.length > 0 && (view === 'grid' || selecting) && (
-            <Grid items={list} onOpen={setOpen} favs={favs} selecting={selecting} onToggleSelect={toggleDraft} onLongPress={startSelecting} />
+          {items && list.length > 0 && (view === 'grid' || selActive) && (
+            <Grid items={list} onOpen={setOpen} favs={favs} selecting={selActive || null} onToggleSelect={toggleDraft} onLongPress={startSelecting} />
           )}
         </section>
 
-        {!selecting && <button
+        {!selActive && <button
           className="fab"
           onClick={() => { if (searchOpen) { setQuery(''); setSearchOpen(false); } else setSearchOpen(true); }}
           aria-label={searchOpen ? 'Fechar busca' : 'Buscar'}
@@ -353,7 +354,40 @@ export default function App() {
             onClose={() => setPeopleOpen(false)}
           />
         )}
-        {open && <Detail item={open} onClose={() => setOpen(null)} onPickGenre={pickGenre} owners={multi ? open.owners?.map(nameOf) : null} onOpenArtist={(id) => { setOpen(null); if (route.artist !== id) openArtist(id); }} isFav={favs.has(open.id)} onToggleFav={toggleFav} />}
+        {nav.stack.map((entry, i) => {
+          const z = 50 + i * 2;
+          if (entry.type === 'artist') {
+            const group = groups.get(entry.id);
+            return group ? (
+              <ArtistPage key={i} z={z} group={group} whereLabel={whereLabel} onBack={() => nav.closeAt(i)} onOpenRelease={setOpen} />
+            ) : (
+              <div key={i} className="artist-page" style={{ zIndex: z }}>
+                <div className="state"><p>Este artista não está nos acervos ativos.</p><button className="pill" onClick={() => nav.closeAt(i)}>Voltar</button></div>
+              </div>
+            );
+          }
+          if (entry.type === 'detail') {
+            const item = entry.item;
+            return (
+              <Detail
+                key={i}
+                z={z}
+                item={item}
+                onClose={() => nav.closeAt(i)}
+                onPickGenre={pickGenre}
+                owners={multi ? item.owners?.map(nameOf) : null}
+                onOpenArtist={(id) => {
+                  // se o artista já está logo abaixo na pilha, só volta para ele
+                  const below = nav.stack[i - 1];
+                  below?.type === 'artist' && below.id === id ? nav.closeAt(i) : nav.push({ type: 'artist', id });
+                }}
+                isFav={favs.has(item.id)}
+                onToggleFav={toggleFav}
+              />
+            );
+          }
+          return null;
+        })}
       </main>
     </div>
   );

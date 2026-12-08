@@ -17,7 +17,7 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav }) {
+export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav }) {
   const [rel, setRel] = useState(null);
   const [error, setError] = useState(null);
 
@@ -37,23 +37,25 @@ export default function Detail({ item, onClose, onPickGenre, owners, onOpenArtis
   const genres = [...new Set([...(rel?.genres || item.genres), ...(rel?.styles || item.styles)])];
 
   return (
-    <div className="detail" role="dialog" aria-modal="true" aria-label={item.title}>
+    <div className="detail" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={item.title}>
       <div className="detail-bg" style={{ backgroundImage: item.cover ? `url(${item.cover})` : 'none' }} />
       <div className="detail-scroll">
-        <button className="icon-btn detail-back" onClick={onClose} aria-label="Voltar"><IconBack /></button>
-        <div className="detail-cover">
-          <Cover src={rel?.image || item.cover} alt={item.title} eager />
+        <div className="detail-bar">
+          <button className="bar-btn" onClick={onClose} aria-label="Voltar"><IconBack /></button>
           {onToggleFav && (
             <button
-              className={`fav-toggle ${isFav ? 'is-on' : ''}`}
+              className={`bar-btn fav-toggle ${isFav ? 'is-on' : ''}`}
               onClick={() => onToggleFav(item.id)}
               aria-pressed={isFav}
               aria-label={isFav ? 'Remover dos favoritos' : 'Marcar como favorito'}
               title={isFav ? 'Remover dos favoritos' : 'Marcar como favorito'}
             >
-              <IconStar filled={isFav} size={22} />
+              <IconStar filled={isFav} size={20} />
             </button>
           )}
+        </div>
+        <div className="detail-cover">
+          <Cover src={rel?.image || item.cover} alt={item.title} eager />
         </div>
         <h2 className="display detail-title">{item.title}</h2>
         {onOpenArtist && item.artists?.some((x) => x.id && x.id !== 194) ? (
