@@ -10,6 +10,8 @@ import Artists, { groupByArtist } from './components/Artists.jsx';
 import ArtistPage from './components/ArtistPage.jsx';
 
 // rotas simples pelo endereço: #/artistas e #/artistas/<id>
+const extraGenreEarly = (genre, counts) => !['todos', 'favoritos', 'sem-genero'].includes(genre) && !counts.has(genre);
+
 function parseRoute(hash = window.location.hash) {
   const m = /^#\/artistas(?:\/(\d+))?/.exec(hash);
   return m ? { page: 'artists', artist: m[1] ? Number(m[1]) : null } : { page: 'discs', artist: null };
@@ -17,6 +19,7 @@ function parseRoute(hash = window.location.hash) {
 import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort, IconStar } from './icons.jsx';
 import { useFavorites } from './favorites.js';
 import { useNavStack } from './nav.js';
+import { useSwipe } from './useSwipe.js';
 import { useMyGenres } from './myGenres.js';
 import GenreSheet from './components/GenreSheet.jsx';
 
@@ -54,7 +57,8 @@ export default function App() {
   const peopleOpen = top?.type === 'people';
   const setSheetOpen = (v) => (v ? nav.push({ type: 'sort' }) : nav.closeType('sort'));
   const setPeopleOpen = (v) => (v ? nav.push({ type: 'people' }) : nav.closeType('people'));
-  const setOpen = (item) => (item ? nav.push({ type: 'detail', item }) : nav.closeType('detail'));
+  // a tela do disco guarda a lista de onde veio, para arrastar para o anterior/próximo nessa ordem
+  const setOpen = (item, from) => (item ? nav.push({ type: 'detail', item, list: from || listRef.current }) : nav.closeType('detail'));
   const inSelect = nav.stack.some((e) => e.type === 'select');
   // abas (Disco / Artistas) não entram no histórico: trocar de aba não é "voltar"
   const setTab = (hash) => {
@@ -150,6 +154,32 @@ export default function App() {
   }, [items, genre, decade, query, sort, favs, tagsOf]);
 
   useEffect(() => { setIndex(0); }, [genre, decade, query, sort, who]);
+  // grade: arrastar para os lados troca de filtro, na ordem dos chips
+  const filterOrder = [
+    'todos', 'favoritos', ...(extraGenreEarly(genre, genreCounts) ? [genre] : []),
+    ...genres.map(([g]) => g), ...(untagged > 0 ? ['sem-genero'] : []),
+  ];
+  const contentRef = useRef(null);
+  const [gridAnim, setGridAnim] = useState(null);
+  const stepFilter = (d) => {
+    const i = filterOrder.indexOf(genre);
+    const next = filterOrder[i + d];
+    if (!next) return;
+    setGridAnim(d > 0 ? 'next' : 'prev');
+    setGenre(next);
+    contentRef.current?.scrollTo({ top: 0 });
+  };
+  useSwipe(contentRef, {
+    enabled: view === 'grid' && route.page !== 'artists' && !!items,
+    onLeft: () => !selActive && stepFilter(1),
+    onRight: () => !selActive && stepFilter(-1),
+  });
+  useEffect(() => {
+    document.querySelector(`.chips [data-genre="${CSS.escape(genre)}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [genre]);
+
+  const listRef = useRef(list);
+  listRef.current = list;
   const current = list[Math.min(index, list.length - 1)];
 
   const pickGenre = (g) => { setGenre(g); setTab('#/'); };
@@ -252,18 +282,18 @@ export default function App() {
           <button className={`icon-btn sort-btn ${activeFilters ? 'has-badge' : ''}`} onClick={() => setSheetOpen(true)} aria-label="Ordenar" title={SORTS.find((s) => s.id === sort)?.label}>
             <IconSort />
           </button>
-          <button className={`chip ${genre === 'todos' ? 'is-on' : ''}`} onClick={() => setGenre('todos')}>todos</button>
-          <button className={`chip chip--fav ${genre === 'favoritos' ? 'is-on' : ''}`} onClick={() => setGenre('favoritos')} title={`${favCount} favoritos`}>
+          <button data-genre="todos" className={`chip ${genre === 'todos' ? 'is-on' : ''}`} onClick={() => setGenre('todos')}>todos</button>
+          <button data-genre="favoritos" className={`chip chip--fav ${genre === 'favoritos' ? 'is-on' : ''}`} onClick={() => setGenre('favoritos')} title={`${favCount} favoritos`}>
             <IconStar filled={genre === 'favoritos' || favCount > 0} size={14} /> favoritos
           </button>
-          {extraGenre && <button className="chip is-on">{genre}</button>}
+          {extraGenre && <button data-genre={genre} className="chip is-on">{genre}</button>}
           {genres.map(([g, n]) => (
-            <button key={g} className={`chip ${genre === g ? 'is-on' : ''}`} onClick={() => setGenre(g)} title={`${n} discos`}>
+            <button key={g} data-genre={g} className={`chip ${genre === g ? 'is-on' : ''}`} onClick={() => setGenre(g)} title={`${n} discos`}>
               {g}
             </button>
           ))}
           {items && untagged > 0 && (
-            <button className={`chip chip--muted ${genre === 'sem-genero' ? 'is-on' : ''}`} onClick={() => setGenre('sem-genero')} title="Discos que você ainda não classificou">
+            <button data-genre="sem-genero" className={`chip chip--muted ${genre === 'sem-genero' ? 'is-on' : ''}`} onClick={() => setGenre('sem-genero')} title="Discos que você ainda não classificou">
               sem gênero <span className="chip-n">{untagged}</span>
             </button>
           )}
@@ -279,7 +309,7 @@ export default function App() {
         {favSync === 'erro' && !selActive && <p className="select-hint sync-err">Não consegui sincronizar os favoritos agora; eles ficaram salvos neste aparelho.</p>}
         {selActive && <p className="select-hint">Toque nas capas para marcar ou desmarcar</p>}
 
-        <section className={`content content--${selActive ? 'grid' : view}`}>
+        <section ref={contentRef} className={`content content--${selActive ? 'grid' : view}`}>
           {items && failed.length > 0 && !shownError && (
             <p className="banner">Não consegui carregar a coleção de {failed.map(nameOf).join(' e ')}: {collections[failed[0]].error}</p>
           )}
@@ -334,7 +364,7 @@ export default function App() {
             </>
           )}
           {items && list.length > 0 && (view === 'grid' || selActive) && (
-            <Grid items={list} onOpen={setOpen} favs={favs} selecting={selActive || null} onToggleSelect={toggleDraft} onLongPress={startSelecting} />
+            <Grid key={selActive ? 'sel' : genre} className={gridAnim ? `slide-${gridAnim}` : ''} items={list} onOpen={setOpen} favs={favs} selecting={selActive || null} onToggleSelect={toggleDraft} onLongPress={startSelecting} />
           )}
         </section>
 
@@ -367,7 +397,7 @@ export default function App() {
           if (entry.type === 'artist') {
             const group = groups.get(entry.id);
             return group ? (
-              <ArtistPage key={i} z={z} group={group} whereLabel={whereLabel} onBack={() => nav.closeAt(i)} onOpenRelease={setOpen} />
+              <ArtistPage key={i} z={z} group={group} whereLabel={whereLabel} onBack={() => nav.closeAt(i)} onOpenRelease={(it) => setOpen(it, group.items)} />
             ) : (
               <div key={i} className="artist-page" style={{ zIndex: z }}>
                 <div className="state"><p>Este artista não está nos acervos ativos.</p><button className="pill" onClick={() => nav.closeAt(i)}>Voltar</button></div>
@@ -376,8 +406,18 @@ export default function App() {
           }
           if (entry.type === 'detail') {
             const item = entry.item;
+            const from = entry.list || [];
+            const pos = from.findIndex((x) => x.id === item.id);
+            const step = (d) => {
+              const next = from[pos + d];
+              if (pos >= 0 && next) nav.updateAt(i, { ...entry, item: next, dir: d > 0 ? 'next' : 'prev' });
+            };
             return (
               <Detail
+                dir={entry.dir}
+                position={pos >= 0 && from.length > 1 ? { index: pos, total: from.length } : null}
+                onNext={() => step(1)}
+                onPrev={() => step(-1)}
                 key={i}
                 z={z}
                 item={item}

@@ -74,7 +74,7 @@ export default function Artists({ groups, onOpenArtist, onOpenRelease }) {
           </div>
           <div className="artist-row" onClick={(e) => e.stopPropagation()}>
             {g.items.map((it) => (
-              <button key={it.id} className="artist-row-item" onClick={() => onOpenRelease(it)} title={`${it.title}${it.year ? ` (${it.year})` : ''}`}>
+              <button key={it.id} className="artist-row-item" onClick={() => onOpenRelease(it, g.items)} title={`${it.title}${it.year ? ` (${it.year})` : ''}`}>
                 <Cover src={it.cover || it.thumb} alt={it.title} />
               </button>
             ))}

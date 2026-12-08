@@ -18,6 +18,7 @@ export default function Carousel({ items, index, setIndex, onOpen, favs, onLongP
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest('input, textarea')) return;
+      if (document.querySelector('.detail, .artist-page, .sheet')) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'Enter' && items[index]) onOpen(items[index]);

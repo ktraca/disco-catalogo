@@ -395,3 +395,11 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .genre-new .icon-btn { width: 42px; height: 42px; background: var(--ink); color: #fff; }
 .genre-new .icon-btn:disabled { opacity: .3; }
 .genre-actions { display: flex; justify-content: space-between; margin-top: 14px; }
+
+/* arrastar para os lados */
+.detail-bar { position: sticky; }
+.detail-pos { position: absolute; left: 50%; top: 50%; translate: -50% -15%; font-size: 12px; color: var(--muted); background: rgba(255, 255, 255, .7); padding: 3px 10px; border-radius: 10px; backdrop-filter: blur(6px); pointer-events: none; }
+.slide-next { animation: slideNext .28s cubic-bezier(.22, .9, .3, 1); }
+.slide-prev { animation: slidePrev .28s cubic-bezier(.22, .9, .3, 1); }
+@keyframes slideNext { from { transform: translateX(40px); opacity: 0; } }
+@keyframes slidePrev { from { transform: translateX(-40px); opacity: 0; } }

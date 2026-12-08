@@ -55,6 +55,8 @@ export function useNavStack() {
   // troca a tela de cima por outra (ex.: do disco para o artista dele)
   const replaceTop = useCallback((entry) => setStack((s) => [...s.slice(0, -1), entry]), []);
   // fecha tudo; `then` roda depois que o histórico do navegador assentar
+  // troca a tela da posição i (ex.: próximo disco dentro da tela do disco)
+  const updateAt = useCallback((i, entry) => setStack((s) => (s.length > i ? [...s.slice(0, i), entry, ...s.slice(i + 1)] : s)), []);
   const reset = useCallback((then) => {
     if (then) {
       if (stackRef.current.length === 0 && !guard.current && ignore.current === 0) then();
@@ -67,5 +69,5 @@ export function useNavStack() {
     return i >= 0 ? s.slice(0, i) : s;
   }), []);
 
-  return { stack, push, pop, closeAt, closeType, replaceTop, reset };
+  return { stack, push, pop, closeAt, closeType, replaceTop, reset, updateAt };
 }

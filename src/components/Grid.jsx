@@ -28,9 +28,9 @@ function GridItem({ item, isFav, selecting, selected, onOpen, onToggle, onLongPr
   );
 }
 
-export default function Grid({ items, onOpen, favs, selecting, onToggleSelect, onLongPress }) {
+export default function Grid({ items, onOpen, favs, selecting, onToggleSelect, onLongPress, className = '' }) {
   return (
-    <div className="grid">
+    <div className={`grid ${className}`}>
       {items.map((item) => (
         <GridItem
           key={item.instanceId || item.id}

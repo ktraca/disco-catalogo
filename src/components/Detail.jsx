@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSwipe } from '../useSwipe.js';
 import Cover from './Cover.jsx';
 import { loadRelease } from '../api.js';
 import { IconBack, IconStar, IconEdit } from '../icons.jsx';
@@ -16,8 +17,11 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres }) {
+export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres, dir, position, onNext, onPrev }) {
   const [rel, setRel] = useState(null);
+  const scrollRef = useRef(null);
+  // arrastar para os lados: disco anterior/próximo na ordem da lista de origem
+  useSwipe(scrollRef, { onLeft: onNext, onRight: onPrev, enabled: !!position });
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -25,7 +29,15 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
     setRel(null);
     setError(null);
     loadRelease(item.id).then((r) => alive && setRel(r)).catch((e) => alive && setError(e.message));
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    const onKey = (e) => {
+      // só a tela de disco do topo responde ao teclado
+      const all = document.querySelectorAll('.detail');
+      if (all[all.length - 1] !== scrollRef.current?.parentElement) return;
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') onNext?.();
+      if (e.key === 'ArrowLeft') onPrev?.();
+    };
     window.addEventListener('keydown', onKey);
     return () => { alive = false; window.removeEventListener('keydown', onKey); };
   }, [item.id]);
@@ -37,7 +49,7 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
   return (
     <div className="detail" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={item.title}>
       <div className="detail-bg" style={{ backgroundImage: item.cover ? `url(${item.cover})` : 'none' }} />
-      <div className="detail-scroll">
+      <div className="detail-scroll" ref={scrollRef}>
         <div className="detail-bar">
           <button className="bar-btn" onClick={onClose} aria-label="Voltar"><IconBack /></button>
           {onToggleFav && (
@@ -51,7 +63,9 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
               <IconStar filled={isFav} size={20} />
             </button>
           )}
+          {position && <span className="detail-pos">{position.index + 1} de {position.total}</span>}
         </div>
+        <div key={item.id} className={`detail-body ${dir ? `slide-${dir}` : ''}`}>
         <div className="detail-cover">
           <Cover src={rel?.image || item.cover} alt={item.title} eager />
         </div>
@@ -126,6 +140,7 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
         {rel && (
           <a className="discogs-link" href={rel.uri} target="_blank" rel="noreferrer">Ver no Discogs ↗</a>
         )}
+        </div>
       </div>
     </div>
   );

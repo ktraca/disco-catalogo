@@ -86,4 +86,6 @@ npm run dev                  # http://localhost:5173
 | Favoritar um disco | Toque na estrela no canto da capa, na tela do disco |
 | Favoritar vários de uma vez | Segure uma capa no catálogo por um instante, toque nas capas que quiser e depois em **Salvar** |
 | Ver só os favoritos | Chip **favoritos**, logo depois de "todos" |
+| Trocar de filtro na grade | Arraste o dedo para os lados sobre a grade |
+| Próximo / anterior disco | Na tela do disco, arraste para os lados (segue a ordem da lista de onde você abriu: filtro atual, artista etc.) |
 | Grade ↔ carrossel | Botão de quadradinhos no topo |
