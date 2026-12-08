@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import Cover from './Cover.jsx';
 import { loadRelease } from '../api.js';
-import { IconBack, IconStar } from '../icons.jsx';
-import { genreLabel } from '../genres.js';
+import { IconBack, IconStar, IconEdit } from '../icons.jsx';
 
 function totalDuration(tracks) {
   let secs = 0;
@@ -17,7 +16,7 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav }) {
+export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres }) {
   const [rel, setRel] = useState(null);
   const [error, setError] = useState(null);
 
@@ -34,7 +33,6 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
   const tracks = rel?.tracklist || [];
   const songCount = tracks.filter((t) => t.type !== 'heading').length;
   const total = rel ? totalDuration(tracks.filter((t) => t.type !== 'heading')) : null;
-  const genres = [...new Set([...(rel?.genres || item.genres), ...(rel?.styles || item.styles)])];
 
   return (
     <div className="detail" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={item.title}>
@@ -70,13 +68,16 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
         {owners?.length > 0 && (
           <p className="detail-owners">Na coleção de {owners.join(' e ')}</p>
         )}
-        {genres.length > 0 && (
-          <div className="detail-tags">
-            {genres.map((g) => (
-              <button key={g} className="tag" onClick={() => onPickGenre(g)}>{genreLabel(g)}</button>
-            ))}
-          </div>
-        )}
+        <div className="detail-tags">
+          {myTags.map((g) => (
+            <button key={g} className="tag" onClick={() => onPickGenre(g)}>{g}</button>
+          ))}
+          {onEditGenres && (
+            <button className={`tag tag--edit ${myTags.length ? '' : 'is-empty'}`} onClick={onEditGenres} aria-label="Editar gêneros">
+              <IconEdit size={13} /> {myTags.length ? 'editar' : 'classificar gêneros'}
+            </button>
+          )}
+        </div>
 
         <section className="tracks">
           <div className="tracks-head">

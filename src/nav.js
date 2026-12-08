@@ -11,6 +11,8 @@ export function useNavStack() {
   stackRef.current = stack;
   const guard = useRef(false);
   const ignore = useRef(0);
+  const settled = useRef([]); // funções para rodar quando o histórico assentar
+  const flush = () => { const fns = settled.current; settled.current = []; fns.forEach((f) => f()); };
 
   const pushGuard = () => {
     window.history.pushState({ discoGuard: true }, '');
@@ -32,6 +34,7 @@ export function useNavStack() {
       if (ignore.current > 0) {
         ignore.current -= 1;
         if (stackRef.current.length > 0 && !guard.current) pushGuard();
+        if (ignore.current === 0) flush();
         return;
       }
       guard.current = false;
@@ -51,7 +54,14 @@ export function useNavStack() {
   const pop = useCallback(() => setStack((s) => s.slice(0, -1)), []);
   // troca a tela de cima por outra (ex.: do disco para o artista dele)
   const replaceTop = useCallback((entry) => setStack((s) => [...s.slice(0, -1), entry]), []);
-  const reset = useCallback(() => setStack([]), []);
+  // fecha tudo; `then` roda depois que o histórico do navegador assentar
+  const reset = useCallback((then) => {
+    if (then) {
+      if (stackRef.current.length === 0 && !guard.current && ignore.current === 0) then();
+      else settled.current.push(then);
+    }
+    setStack([]);
+  }, []);
   const closeType = useCallback((type) => setStack((s) => {
     const i = s.findIndex((e) => e.type === type);
     return i >= 0 ? s.slice(0, i) : s;

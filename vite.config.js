@@ -19,7 +19,8 @@ function discogsProxy(env) {
     for await (const chunk of req) raw += chunk;
     let body = null;
     try { body = raw ? JSON.parse(raw) : null; } catch { /* inválido */ }
-    const r = await favoritesRequest({ method: req.method, body, headers: req.headers }, env);
+    const query = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams);
+    const r = await favoritesRequest({ method: req.method, body, headers: req.headers, query }, env);
     res.statusCode = r.status;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');

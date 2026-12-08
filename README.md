@@ -29,9 +29,9 @@ O seu token só lê coleções **públicas** de outras pessoas. Se aparecer "Est
 
 O token é gerado em <https://www.discogs.com/settings/developers>. Se ele vazar, gere outro (o antigo para de funcionar) e atualize a variável na Vercel.
 
-## Favoritos
+## Favoritos e gêneros
 
-Os favoritos valem para a casa toda (um disco favoritado aparece como favorito em qualquer coleção ativa).
+Os favoritos e os gêneros que você escolhe valem para a casa toda (um disco favoritado aparece como favorito em qualquer coleção ativa).
 
 Sem configuração, ficam guardados só no aparelho em que foram marcados. Para **sincronizar entre todos os aparelhos**, ative um banco gratuito na Vercel (uma vez só, uns 4 cliques):
 
@@ -40,7 +40,7 @@ Sem configuração, ficam guardados só no aparelho em que foram marcados. Para 
 3. Escolha o plano **Free**, a região mais próxima (ex.: São Paulo, se houver) e confirme. Na tela seguinte, deixe marcado o projeto **disco-catalogo** em todos os ambientes e clique em **Connect**.
 4. Vá em **Deployments → ⋯ (no deploy mais recente) → Redeploy**.
 
-Pronto. Na primeira vez que você abrir o app, os favoritos que já estavam no aparelho são enviados para o banco; depois disso, todos os aparelhos veem a mesma lista. A Vercel cria sozinha as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`, não precisa copiar nada.
+Pronto. Na primeira vez que você abrir o app, os favoritos e gêneros que já estavam no aparelho são enviados para o banco; depois disso, todos os aparelhos veem os mesmos dados. A Vercel cria sozinha as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`, não precisa copiar nada.
 
 ## Biografias em português
 
@@ -79,7 +79,8 @@ npm run dev                  # http://localhost:5173
 | Escolher coleção (cada um ou todas) | Toque nas fotos no canto superior direito |
 | Navegar | Deslize as capas, use as setas do teclado ou toque nos pontos |
 | Ver faixas | Toque na capa da frente ou no título |
-| Filtrar por gênero | Chips no topo (ou toque num gênero/estilo dentro do disco) |
+| Classificar gêneros | Na tela do disco, toque em **classificar gêneros** (ou **editar**), escolha na nuvem ou crie um gênero novo e toque em **Salvar** |
+| Filtrar por gênero | Chips no topo mostram os **seus** gêneros (os do Discogs são ignorados); **sem gênero** lista o que falta classificar |
 | Ordenar / filtrar por década | Botão ⇅ ao lado dos chips |
 | Buscar | Botão redondo no canto inferior |
 | Favoritar um disco | Toque na estrela no canto da capa, na tela do disco |

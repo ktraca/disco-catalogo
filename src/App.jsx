@@ -6,18 +6,19 @@ import Grid from './components/Grid.jsx';
 import Detail from './components/Detail.jsx';
 import SortSheet, { SORTS } from './components/SortSheet.jsx';
 import PeopleSheet from './components/PeopleSheet.jsx';
-import { genreLabel } from './genres.js';
 import Artists, { groupByArtist } from './components/Artists.jsx';
 import ArtistPage from './components/ArtistPage.jsx';
 
 // rotas simples pelo endereço: #/artistas e #/artistas/<id>
-function parseRoute() {
-  const m = /^#\/artistas(?:\/(\d+))?/.exec(window.location.hash);
+function parseRoute(hash = window.location.hash) {
+  const m = /^#\/artistas(?:\/(\d+))?/.exec(hash);
   return m ? { page: 'artists', artist: m[1] ? Number(m[1]) : null } : { page: 'discs', artist: null };
 }
 import { IconCards, IconClose, IconDisc, IconGrid, IconSearch, IconSort, IconStar } from './icons.jsx';
 import { useFavorites } from './favorites.js';
 import { useNavStack } from './nav.js';
+import { useMyGenres } from './myGenres.js';
+import GenreSheet from './components/GenreSheet.jsx';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 const stripArticle = (s) => s.replace(/^(the|a|an|os|as|o|el|la|los|las|le|les)\s+/i, '');
@@ -46,6 +47,8 @@ export default function App() {
   const [selecting, setSelecting] = useState(null); // Set com a marcação em andamento
   const [route, setRoute] = useState(parseRoute);
   const nav = useNavStack();
+  const myGenres = useMyGenres();
+  const tagsOf = myGenres.tagsOf;
   const top = nav.stack[nav.stack.length - 1];
   const sheetOpen = top?.type === 'sort';
   const peopleOpen = top?.type === 'people';
@@ -53,16 +56,10 @@ export default function App() {
   const setPeopleOpen = (v) => (v ? nav.push({ type: 'people' }) : nav.closeType('people'));
   const setOpen = (item) => (item ? nav.push({ type: 'detail', item }) : nav.closeType('detail'));
   const inSelect = nav.stack.some((e) => e.type === 'select');
-  useEffect(() => {
-    const on = () => setRoute(parseRoute());
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
   // abas (Disco / Artistas) não entram no histórico: trocar de aba não é "voltar"
   const setTab = (hash) => {
-    nav.reset();
-    window.history.replaceState(window.history.state, '', hash);
-    setRoute(parseRoute());
+    setRoute(parseRoute(hash));
+    nav.reset(() => window.history.replaceState(window.history.state, '', hash));
   };
 
 
@@ -110,12 +107,17 @@ export default function App() {
   const shownError = error || (ready && failed.length === active.length ? collections[failed[0]].error : null);
   useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
 
-  // gêneros ordenados por quantidade
-  const genres = useMemo(() => {
+  // seus gêneros (não os do Discogs), ordenados por quantidade de discos nos acervos ativos
+  const genreCounts = useMemo(() => {
     const c = new Map();
-    (items || []).forEach((it) => it.genres.forEach((g) => c.set(g, (c.get(g) || 0) + 1)));
-    return [...c.entries()].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]));
-  }, [items]);
+    (items || []).forEach((it) => tagsOf(it.id).forEach((g) => c.set(g, (c.get(g) || 0) + 1)));
+    return c;
+  }, [items, tagsOf]);
+  const genres = useMemo(
+    () => [...genreCounts.entries()].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0])),
+    [genreCounts]
+  );
+  const untagged = (items || []).filter((it) => tagsOf(it.id).length === 0).length;
 
   const decades = useMemo(() => {
     const c = new Map();
@@ -131,9 +133,10 @@ export default function App() {
     const q = norm(query.trim());
     let out = items.filter((it) => {
       if (genre === 'favoritos') { if (!favs.has(it.id)) return false; }
-      else if (genre !== 'todos' && !it.genres.includes(genre) && !it.styles.includes(genre)) return false;
+      else if (genre === 'sem-genero') { if (tagsOf(it.id).length) return false; }
+      else if (genre !== 'todos' && !tagsOf(it.id).includes(genre)) return false;
       if (decade != null && (it.year ? Math.floor(it.year / 10) * 10 : 0) !== decade) return false;
-      if (q && !norm(`${it.title} ${it.artist} ${it.label || ''} ${it.year || ''} ${it.styles.join(' ')} ${it.genres.map(genreLabel).join(' ')}`).includes(q)) return false;
+      if (q && !norm(`${it.title} ${it.artist} ${it.label || ''} ${it.year || ''} ${tagsOf(it.id).join(' ')}`).includes(q)) return false;
       return true;
     });
     const by = {
@@ -144,7 +147,7 @@ export default function App() {
       'year-asc': (a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.artist, b.artist),
     }[sort];
     return [...out].sort(by);
-  }, [items, genre, decade, query, sort, favs]);
+  }, [items, genre, decade, query, sort, favs, tagsOf]);
 
   useEffect(() => { setIndex(0); }, [genre, decade, query, sort, who]);
   const current = list[Math.min(index, list.length - 1)];
@@ -156,7 +159,7 @@ export default function App() {
   const onArtists = route.page === 'artists';
   const filterArtist = (a) => { setQuery(a); setSearchOpen(true); };
 
-  const extraGenre = genre !== 'todos' && genre !== 'favoritos' && !genres.some(([g]) => g === genre);
+  const extraGenre = !['todos', 'favoritos', 'sem-genero'].includes(genre) && !genres.some(([g]) => g === genre);
   const favCount = (items || []).filter((it) => favs.has(it.id)).length;
 
   // marcação em lote: começa com os favoritos atuais e já marca o disco que foi segurado
@@ -184,7 +187,7 @@ export default function App() {
         <header className="top">
           <div>
             <nav className="tabs" aria-label="Páginas">
-              <button className={`display ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && setTab('#/')}>Disco</button>
+              <button className={`display ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && setTab('#/')}>Discos</button>
               <button className={`display ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && setTab('#/artistas')}>Artistas</button>
             </nav>
             <p className="count">
@@ -253,12 +256,17 @@ export default function App() {
           <button className={`chip chip--fav ${genre === 'favoritos' ? 'is-on' : ''}`} onClick={() => setGenre('favoritos')} title={`${favCount} favoritos`}>
             <IconStar filled={genre === 'favoritos' || favCount > 0} size={14} /> favoritos
           </button>
-          {extraGenre && <button className="chip is-on">{genreLabel(genre)}</button>}
+          {extraGenre && <button className="chip is-on">{genre}</button>}
           {genres.map(([g, n]) => (
             <button key={g} className={`chip ${genre === g ? 'is-on' : ''}`} onClick={() => setGenre(g)} title={`${n} discos`}>
-              {genreLabel(g)}
+              {g}
             </button>
           ))}
+          {items && untagged > 0 && (
+            <button className={`chip chip--muted ${genre === 'sem-genero' ? 'is-on' : ''}`} onClick={() => setGenre('sem-genero')} title="Discos que você ainda não classificou">
+              sem gênero <span className="chip-n">{untagged}</span>
+            </button>
+          )}
         </nav>
 
         {selActive && (
@@ -321,7 +329,7 @@ export default function App() {
               >
                 {current.artist}
               </button>
-              <p className="now-meta">{[current.year, current.genres[0] && genreLabel(current.genres[0])].filter(Boolean).join(' · ')}</p>
+              <p className="now-meta">{[current.year, tagsOf(current.id)[0]].filter(Boolean).join(' · ')}</p>
               <Dots count={list.length} index={Math.min(index, list.length - 1)} setIndex={setIndex} />
             </>
           )}
@@ -383,6 +391,22 @@ export default function App() {
                 }}
                 isFav={favs.has(item.id)}
                 onToggleFav={toggleFav}
+                myTags={tagsOf(item.id)}
+                onEditGenres={() => nav.push({ type: 'genres', item })}
+              />
+            );
+          }
+          if (entry.type === 'genres') {
+            return (
+              <GenreSheet
+                key={i}
+                z={z}
+                item={entry.item}
+                initial={tagsOf(entry.item.id)}
+                counts={genreCounts}
+                custom={myGenres.custom}
+                onSave={(list) => { myGenres.setTags(entry.item.id, list); nav.closeAt(i); }}
+                onClose={() => nav.closeAt(i)}
               />
             );
           }
