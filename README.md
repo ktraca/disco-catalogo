@@ -42,6 +42,17 @@ Sem configuração, ficam guardados só no aparelho em que foram marcados. Para 
 
 Pronto. Na primeira vez que você abrir o app, os favoritos e gêneros que já estavam no aparelho são enviados para o banco; depois disso, todos os aparelhos veem os mesmos dados. A Vercel cria sozinha as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`, não precisa copiar nada.
 
+## Tocar as músicas (Spotify)
+
+Na tela do disco, cada faixa encontrada no Spotify ganha um botão ▶ e o player do Spotify aparece no rodapé do app. Para ativar (uma vez só):
+
+1. Entre em <https://developer.spotify.com/dashboard> com a sua conta do Spotify (o Spotify exige conta **Premium** para criar apps).
+2. Clique em **Create app**. Preencha *App name* (ex.: Disco) e *App description* (ex.: catálogo de discos). Em *Redirect URIs* coloque o endereço do app na Vercel (ex.: `https://disco-catalogo.vercel.app`) e clique em **Add**. Marque **Web API**, aceite os termos e clique em **Save**.
+3. No app criado, abra **Settings**: copie o **Client ID** e, em **View client secret**, copie o **Client secret**.
+4. Na Vercel, **Settings → Environment Variables**, crie `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` com esses valores e faça **Redeploy**.
+
+Para ouvir as faixas inteiras, deixe o Spotify logado no navegador do aparelho (abra <https://open.spotify.com> e entre na sua conta Premium). Sem login, o player toca prévias de 30 segundos. Se um disco não estiver no Spotify, o app avisa e não mostra os botões.
+
 ## Biografias em português
 
 As biografias dos artistas aparecem em português do Brasil, sem nenhuma configuração:
@@ -88,4 +99,5 @@ npm run dev                  # http://localhost:5173
 | Ver só os favoritos | Chip **favoritos**, logo depois de "todos" |
 | Trocar de filtro na grade | Arraste o dedo para os lados sobre a grade |
 | Próximo / anterior disco | Na tela do disco, arraste para os lados (segue a ordem da lista de onde você abriu: filtro atual, artista etc.) |
+| Tocar uma música | Na tela do disco, toque no ▶ ao lado da faixa (ou em **Tocar o disco no Spotify**) |
 | Grade ↔ carrossel | Botão de quadradinhos no topo |

@@ -22,6 +22,7 @@ import { useNavStack } from './nav.js';
 import { useSwipe } from './useSwipe.js';
 import { useMyGenres } from './myGenres.js';
 import GenreSheet from './components/GenreSheet.jsx';
+import SpotifyPlayer from './components/SpotifyPlayer.jsx';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 const stripArticle = (s) => s.replace(/^(the|a|an|os|as|o|el|la|los|las|le|les)\s+/i, '');
@@ -50,6 +51,14 @@ export default function App() {
   const [selecting, setSelecting] = useState(null); // Set com a marcação em andamento
   const [route, setRoute] = useState(parseRoute);
   const nav = useNavStack();
+  // música tocando pelo Spotify (player fica no rodapé, por cima de todas as telas)
+  const [playing, setPlaying] = useState(null);
+  const [playState, setPlayState] = useState({ paused: true });
+  const [toggleN, setToggleN] = useState(0);
+  const playTrack = (t) => {
+    if (playing?.uri === t.uri) setToggleN((n) => n + 1);
+    else { setPlaying(t); setPlayState({ paused: false }); }
+  };
   const myGenres = useMyGenres();
   const tagsOf = myGenres.tagsOf;
   const top = nav.stack[nav.stack.length - 1];
@@ -220,7 +229,7 @@ export default function App() {
 
   return (
     <div className="app-bg">
-      <main className="phone">
+      <main className={`phone ${playing ? 'has-player' : ''}`}>
         <header className="top">
           <div>
             <nav className="tabs" aria-label="Páginas">
@@ -432,6 +441,8 @@ export default function App() {
                 onToggleFav={toggleFav}
                 myTags={tagsOf(item.id)}
                 onEditGenres={() => nav.push({ type: 'genres', item })}
+                onPlay={playTrack}
+                playing={playing ? { uri: playing.uri, paused: playState.paused } : null}
               />
             );
           }
@@ -492,6 +503,14 @@ export default function App() {
           }
           return null;
         })}
+        {playing && (
+          <SpotifyPlayer
+            track={playing}
+            toggle={toggleN}
+            onState={setPlayState}
+            onClose={() => { setPlaying(null); setPlayState({ paused: true }); }}
+          />
+        )}
       </main>
     </div>
   );

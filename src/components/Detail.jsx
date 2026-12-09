@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadSpotify, matchTracks } from '../spotify.js';
 import { useSwipe } from '../useSwipe.js';
 import Cover from './Cover.jsx';
 import { loadRelease } from '../api.js';
-import { IconBack, IconStar, IconEdit } from '../icons.jsx';
+import { IconBack, IconStar, IconEdit, IconPlay, IconPause } from '../icons.jsx';
 
 function totalDuration(tracks) {
   let secs = 0;
@@ -17,7 +18,8 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres, dir, position, onNext, onPrev }) {
+export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres, dir, position, onNext, onPrev, onPlay, playing }) {
+  const [sp, setSp] = useState(null);
   const [rel, setRel] = useState(null);
   const scrollRef = useRef(null);
   // arrastar para os lados: disco anterior/próximo na ordem da lista de origem
@@ -29,6 +31,8 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
     setRel(null);
     setError(null);
     loadRelease(item.id).then((r) => alive && setRel(r)).catch((e) => alive && setError(e.message));
+    setSp(null);
+    if (onPlay) loadSpotify(item).then((d) => alive && setSp(d)).catch(() => alive && setSp({ enabled: true, error: true }));
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     const onKey = (e) => {
       // só a tela de disco do topo responde ao teclado
@@ -43,6 +47,9 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
   }, [item.id]);
 
   const tracks = rel?.tracklist || [];
+  const matches = useMemo(() => matchTracks(tracks, sp?.found ? sp.tracks : []), [tracks, sp]);
+  const hasPlay = matches.size > 0;
+  const play = (spt, label) => onPlay?.({ uri: spt.uri, title: label, artist: item.artist, cover: item.cover, n: Date.now() });
   const songCount = tracks.filter((t) => t.type !== 'heading').length;
   const total = rel ? totalDuration(tracks.filter((t) => t.type !== 'heading')) : null;
 
@@ -98,6 +105,12 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
             <h3 className="display">Faixas</h3>
             {rel && <span>{songCount} {songCount === 1 ? 'faixa' : 'faixas'}{total ? ` · ${total}` : ''}</span>}
           </div>
+          {sp?.found && (
+            <button className="spotify-album" onClick={() => onPlay?.({ uri: sp.album.uri, title: item.title, artist: item.artist, cover: item.cover, n: Date.now() })}>
+              <span className="spotify-dot" /> Tocar o disco no Spotify
+            </button>
+          )}
+          {sp?.enabled && sp.found === false && <p className="spotify-miss">Não encontrei este disco no Spotify.</p>}
           {!rel && !error && (
             <ol className="tracklist is-loading">
               {Array.from({ length: 8 }).map((_, i) => <li key={i}><span className="skeleton" /></li>)}
@@ -111,7 +124,18 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
                 t.type === 'heading' ? (
                   <li key={i} className="track-heading caps">{t.title}</li>
                 ) : (
-                  <li key={i} className="track">
+                  <li key={i} className={`track ${hasPlay ? 'track--play' : ''} ${matches.get(i) && playing?.uri === matches.get(i).uri ? 'is-playing' : ''}`}>
+                    {hasPlay && (
+                      matches.get(i) ? (
+                        <button
+                          className="track-play"
+                          onClick={() => play(matches.get(i), t.title)}
+                          aria-label={`Tocar ${t.title}`}
+                        >
+                          {playing?.uri === matches.get(i).uri && !playing.paused ? <IconPause size={12} /> : <IconPlay size={12} />}
+                        </button>
+                      ) : <span className="track-play track-play--off" title="Faixa não encontrada no Spotify" />
+                    )}
                     <span className="track-pos">{t.position || '·'}</span>
                     <span className="track-title">
                       {t.title}

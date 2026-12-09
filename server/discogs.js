@@ -10,6 +10,7 @@
 //                            (ex.: DISCOGS_TOKEN_USUARIO2; letras maiúsculas, símbolos viram _)
 
 import { bioPt } from './bio.js';
+import { spotifyLookup } from './spotify.js';
 
 const API = 'https://api.discogs.com';
 const UA = 'DiscoCatalogo/1.1 +https://github.com/ktraca/disco-catalogo';
@@ -53,6 +54,8 @@ export async function discogsRequest(query = {}, env = process.env) {
   // usuário pedido precisa estar na lista configurada; sem usuário, usa o primeiro
   const user = query.user ? users.find((u) => u.toLowerCase() === String(query.user).toLowerCase()) : users[0];
   if (query.user && !user) return { status: 404, body: { error: 'usuário não configurado' } };
+
+  if (type === 'spotify') return spotifyLookup(query, env);
 
   if (type === 'users') {
     return { status: 200, body: { users }, cache: 'public, s-maxage=60' };
