@@ -101,3 +101,9 @@ npm run dev                  # http://localhost:5173
 | Próximo / anterior disco | Na tela do disco, arraste para os lados (segue a ordem da lista de onde você abriu: filtro atual, artista etc.) |
 | Tocar uma música | Na tela do disco, toque no ▶ ao lado da faixa (ou em **Tocar o disco no Spotify**) |
 | Grade ↔ carrossel | Botão de quadradinhos no topo |
+
+## Localizar (onde está cada disco)
+
+A aba **Localizar** mostra as duas coleções na estante, organizadas pelos quatro nichos e na ordem da planilha "Distribuição dos discos por nicho", em carrossel ou em grade (o mesmo botão da aba Discos troca a visualização). A busca diz em qual nicho e posição está um disco, e na tela de cada disco aparece o nicho dele; tocar nele abre a estante já naquele disco.
+
+Os nichos ficam em `src/nichos.js`, copiados da planilha. Se a estante mudar, edite a lista ali na mesma ordem. Discos do Discogs que não estão na planilha aparecem em "fora da planilha".
