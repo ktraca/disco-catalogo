@@ -3,7 +3,7 @@ import { loadSpotify, matchTracks } from '../spotify.js';
 import { useSwipe } from '../useSwipe.js';
 import Cover from './Cover.jsx';
 import { loadRelease } from '../api.js';
-import { IconBack, IconStar, IconEdit, IconPlay, IconPause } from '../icons.jsx';
+import { IconBack, IconStar, IconEdit, IconPlay, IconPause, IconPin } from '../icons.jsx';
 
 function totalDuration(tracks) {
   let secs = 0;
@@ -18,7 +18,7 @@ function totalDuration(tracks) {
   return h ? `${h}h ${m}min` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres, dir, position, onNext, onPrev, onPlay, playing }) {
+export default function Detail({ z, item, onClose, onPickGenre, shelf, onLocate, owners, onOpenArtist, isFav, onToggleFav, myTags = [], onEditGenres, dir, position, onNext, onPrev, onPlay, playing }) {
   const [sp, setSp] = useState(null);
   const [rel, setRel] = useState(null);
   const scrollRef = useRef(null);
@@ -86,6 +86,14 @@ export default function Detail({ z, item, onClose, onPickGenre, owners, onOpenAr
           {[item.year || rel?.released, item.label].filter(Boolean).join(' · ')}
           {rel?.country ? ` · ${rel.country}` : ''}
         </p>
+        {shelf?.length > 0 && (
+          <button className="detail-shelf" onClick={() => onLocate?.(shelf[0])} title="Ver na estante">
+            <IconPin size={14} />
+            <span>
+              <strong>Nicho {shelf[0].nicho}</strong> · {shelf[0].secao} · {shelf.map((r) => `${r.ordem}º`).join(' e ')} {shelf.length > 1 ? 'discos' : 'disco'}
+            </span>
+          </button>
+        )}
         {owners?.length > 0 && (
           <p className="detail-owners">Na coleção de {owners.join(' e ')}</p>
         )}

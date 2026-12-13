@@ -8,11 +8,14 @@ import SortSheet, { SORTS } from './components/SortSheet.jsx';
 import PeopleSheet from './components/PeopleSheet.jsx';
 import Artists, { groupByArtist } from './components/Artists.jsx';
 import ArtistPage from './components/ArtistPage.jsx';
+import Localizar from './components/Localizar.jsx';
+import { placeOnShelf } from './nichos.js';
 
-// rotas simples pelo endereço: #/artistas e #/artistas/<id>
+// rotas simples pelo endereço: #/artistas, #/artistas/<id> e #/localizar
 const extraGenreEarly = (genre, counts) => !['todos', 'favoritos', 'sem-genero'].includes(genre) && !counts.has(genre);
 
 function parseRoute(hash = window.location.hash) {
+  if (/^#\/localizar/.test(hash)) return { page: 'find', artist: null };
   const m = /^#\/artistas(?:\/(\d+))?/.exec(hash);
   return m ? { page: 'artists', artist: m[1] ? Number(m[1]) : null } : { page: 'discs', artist: null };
 }
@@ -50,6 +53,11 @@ export default function App() {
   const { favs, toggle: toggleFav, save: saveFavs, sync: favSync } = useFavorites();
   const [selecting, setSelecting] = useState(null); // Set com a marcação em andamento
   const [route, setRoute] = useState(parseRoute);
+  // página Localizar: nicho escolhido, busca e posição no carrossel
+  const [locNicho, setLocNicho] = useState('todos');
+  const [locQuery, setLocQuery] = useState('');
+  const [locIndex, setLocIndex] = useState(0);
+  const [locFocus, setLocFocus] = useState(null);
   const nav = useNavStack();
   // música tocando pelo Spotify (player fica no rodapé, por cima de todas as telas)
   const [playing, setPlaying] = useState(null);
@@ -117,6 +125,23 @@ export default function App() {
     });
     return [...byId.values()];
   }, [collections, ready, who, users]);
+  // Localizar: a estante tem as duas coleções, não importa quem está escolhido no topo
+  const allReady = users && users.every((u) => collections[u]);
+  const shelf = useMemo(() => {
+    if (!allReady) return null;
+    const byId = new Map();
+    users.forEach((u) => {
+      const its = collections[u];
+      if (!Array.isArray(its)) return;
+      its.forEach((it) => {
+        const prev = byId.get(it.id);
+        if (prev) { if (!prev.owners.includes(u)) prev.owners.push(u); }
+        else byId.set(it.id, { ...it, owners: [u] });
+      });
+    });
+    const isAlfredo = (u) => /alfredo/i.test(`${u} ${profiles[u]?.name || ''}`);
+    return placeOnShelf([...byId.values()], isAlfredo);
+  }, [collections, allReady, users, profiles]);
   const shownError = error || (ready && failed.length === active.length ? collections[failed[0]].error : null);
   useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
 
@@ -179,7 +204,7 @@ export default function App() {
     contentRef.current?.scrollTo({ top: 0 });
   };
   useSwipe(contentRef, {
-    enabled: view === 'grid' && route.page !== 'artists' && !!items,
+    enabled: view === 'grid' && route.page === 'discs' && !!items,
     onLeft: () => !selActive && stepFilter(1),
     onRight: () => !selActive && stepFilter(-1),
   });
@@ -196,6 +221,16 @@ export default function App() {
   const openArtist = (id) => nav.push({ type: 'artist', id });
   const whereLabel = !multi ? 'na coleção' : who === 'todos' ? 'nos acervos ativos' : `na coleção de ${nameOf(who)}`;
   const onArtists = route.page === 'artists';
+  const onFind = route.page === 'find';
+  const onDiscs = !onArtists && !onFind;
+  // da tela do disco para a estante: abre Localizar no nicho dele, já com o disco na frente
+  const locate = (row) => {
+    setLocQuery('');
+    setLocNicho(row.nicho);
+    setLocIndex(row.ordem - 1);
+    setLocFocus(`estante-${row.nicho}-${row.ordem}`);
+    setTab('#/localizar');
+  };
   const filterArtist = (a) => { setQuery(a); setSearchOpen(true); };
 
   const extraGenre = !['todos', 'favoritos', 'sem-genero'].includes(genre) && !genres.some(([g]) => g === genre);
@@ -233,13 +268,14 @@ export default function App() {
         <header className="top">
           <div>
             <nav className="tabs" aria-label="Páginas">
-              <button className={`display ${!onArtists ? 'is-on' : ''}`} onClick={() => onArtists && setTab('#/')}>Discos</button>
+              <button className={`display ${onDiscs ? 'is-on' : ''}`} onClick={() => !onDiscs && setTab('#/')}>Discos</button>
               <button className={`display ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && setTab('#/artistas')}>Artistas</button>
+              <button className={`display ${onFind ? 'is-on' : ''}`} onClick={() => !onFind && setTab('#/localizar')}>Localizar</button>
             </nav>
             <p className="count">
-              {!items ? 'carregando…' : onArtists ? `${groups.size} ${groups.size === 1 ? 'artista' : 'artistas'}` : `${list.length} ${list.length === 1 ? 'item' : 'itens'}`}
-              {items && !onArtists && list.length !== items.length ? ` de ${items.length}` : ''}
-              {multi && <span className="count-who"> · {who === 'todos' ? 'juntas' : nameOf(who)}</span>}
+              {!items ? 'carregando…' : onFind ? (shelf ? `${shelf.rows.length} discos em 4 nichos` : 'carregando…') : onArtists ? `${groups.size} ${groups.size === 1 ? 'artista' : 'artistas'}` : `${list.length} ${list.length === 1 ? 'item' : 'itens'}`}
+              {items && onDiscs && list.length !== items.length ? ` de ${items.length}` : ''}
+              {multi && !onFind && <span className="count-who"> · {who === 'todos' ? 'juntas' : nameOf(who)}</span>}
             </p>
           </div>
           <div className="top-actions">
@@ -279,7 +315,34 @@ export default function App() {
           </section>
         )}
 
-        {!onArtists && <>
+        {onFind && (
+          <>
+            {!shelf && !shownError && (
+              <section className="content"><div className="state">
+                <div className="spinner"><IconDisc size={56} /></div>
+                <p className="muted">Buscando os discos das duas coleções…</p>
+              </div></section>
+            )}
+            {!shelf && shownError && <section className="content"><div className="state"><p>Não foi possível carregar a coleção.</p><p className="muted">{shownError}</p></div></section>}
+            {shelf && (
+              <Localizar
+                shelf={shelf}
+                view={view}
+                nicho={locNicho}
+                setNicho={(n) => { setLocNicho(n); setLocIndex(0); setLocFocus(null); }}
+                query={locQuery}
+                setQuery={(q) => { setLocQuery(q); setLocIndex(0); setLocFocus(null); }}
+                focus={locFocus}
+                index={locIndex}
+                setIndex={setLocIndex}
+                onOpen={setOpen}
+                favs={favs}
+              />
+            )}
+          </>
+        )}
+
+        {onDiscs && <>
         {searchOpen && (
           <div className="search">
             <IconSearch />
@@ -431,6 +494,8 @@ export default function App() {
                 item={item}
                 onClose={() => nav.closeAt(i)}
                 onPickGenre={pickGenre}
+                shelf={shelf?.byId.get(item.id) || null}
+                onLocate={locate}
                 owners={multi ? item.owners?.map(nameOf) : null}
                 onOpenArtist={(id) => {
                   // se o artista já está logo abaixo na pilha, só volta para ele

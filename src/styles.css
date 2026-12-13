@@ -460,3 +460,45 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .spotify-frame { border-radius: 14px; overflow: hidden; background: #121212; }
 .spotify-close { top: -10px; right: -6px; transform: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 .phone.has-player .fab { bottom: 110px; }
+
+/* localizar: estante por nichos */
+.tabs { gap: 12px; }
+.tabs button { font-size: 24px; }
+@media (max-width: 440px) {
+  .top { padding-left: 20px; padding-right: 18px; }
+  .top-actions { gap: 8px; }
+  .tabs { gap: 9px; }
+  .tabs button { font-size: 19px; }
+}
+@media (max-width: 400px) {
+  .top .icon-btn { width: 40px; height: 40px; }
+  .top .avatar { width: 42px; height: 42px; }
+  .avatars.is-stack .avatar + .avatar { margin-left: -22px; }
+}
+@media (max-width: 350px) { .tabs { gap: 7px; } .tabs button { font-size: 16px; } }
+.shelf-item.is-focused .grid-cover { outline: 3px solid var(--ink); outline-offset: 3px; }
+.loc-tools { padding: 12px 22px 0; }
+.loc-chips { padding-top: 12px; }
+.loc-desc { margin: 4px 22px 0; font-size: 12px; color: var(--muted); }
+.content--loc.content--grid { padding-top: 8px; }
+.loc-nicho + .loc-nicho { margin-top: 34px; }
+.loc-nicho-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0 2px; }
+.loc-nicho-head h2 { margin: 0; font-size: 24px; }
+.loc-secao-head { margin: 16px 0 12px; font-size: 11px; letter-spacing: .12em; color: #9a9aa0; font-weight: 600; text-transform: uppercase; }
+.loc-note { font-size: 12px; color: var(--muted); margin: 6px 0 14px; }
+.loc-note--end { text-align: center; margin: 30px 0 0; }
+.shelf-pos {
+  position: absolute; left: 6px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px;
+  display: grid; place-items: center; background: rgba(20, 20, 24, .78); color: #fff;
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.shelf-item.is-missing { cursor: default; }
+.shelf-item.is-missing .grid-title, .shelf-item.is-missing .grid-artist { color: #b0b0b5; }
+.loc-where { display: flex; gap: 8px; align-items: baseline; justify-content: center; margin: 22px 0 10px; font-size: 13px; color: #8a8a8f; }
+.loc-where-n { font-weight: 700; color: var(--ink); }
+.detail-shelf {
+  display: inline-flex; align-items: center; gap: 7px; margin: 12px auto 0;
+  padding: 7px 14px; border-radius: 16px; background: var(--soft); color: #55555a; font-size: 13px;
+}
+.detail-shelf strong { color: var(--ink); }
+.detail-shelf:hover { background: #e7e7ea; }

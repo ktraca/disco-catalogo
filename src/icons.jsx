@@ -42,3 +42,6 @@ export const IconPlay = ({ size = 14 }) => (
 export const IconPause = ({ size = 14 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1" /><rect x="13.5" y="5" width="4" height="14" rx="1" /></svg>
 );
+export const IconPin = ({ size = 16 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} {...s} strokeWidth="2"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+);
