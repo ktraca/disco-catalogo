@@ -9,6 +9,7 @@ import PeopleSheet from './components/PeopleSheet.jsx';
 import Artists, { groupByArtist } from './components/Artists.jsx';
 import ArtistPage from './components/ArtistPage.jsx';
 import Localizar from './components/Localizar.jsx';
+import PageMenu from './components/PageMenu.jsx';
 import { placeOnShelf } from './nichos.js';
 
 // rotas simples pelo endereço: #/artistas, #/artistas/<id> e #/localizar
@@ -267,11 +268,7 @@ export default function App() {
       <main className={`phone ${playing ? 'has-player' : ''}`}>
         <header className="top">
           <div>
-            <nav className="tabs" aria-label="Páginas">
-              <button className={`display ${onDiscs ? 'is-on' : ''}`} onClick={() => !onDiscs && setTab('#/')}>Discos</button>
-              <button className={`display ${onArtists ? 'is-on' : ''}`} onClick={() => !onArtists && setTab('#/artistas')}>Artistas</button>
-              <button className={`display ${onFind ? 'is-on' : ''}`} onClick={() => !onFind && setTab('#/localizar')}>Localizar</button>
-            </nav>
+            <PageMenu page={onFind ? 'find' : onArtists ? 'artists' : 'discs'} onGo={setTab} />
             <p className="count">
               {!items ? 'carregando…' : onFind ? (shelf ? `${shelf.rows.length} discos em 4 nichos` : 'carregando…') : onArtists ? `${groups.size} ${groups.size === 1 ? 'artista' : 'artistas'}` : `${list.length} ${list.length === 1 ? 'item' : 'itens'}`}
               {items && onDiscs && list.length !== items.length ? ` de ${items.length}` : ''}
