@@ -462,20 +462,6 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .phone.has-player .fab { bottom: 110px; }
 
 /* localizar: estante por nichos */
-.tabs { gap: 12px; }
-.tabs button { font-size: 24px; }
-@media (max-width: 440px) {
-  .top { padding-left: 20px; padding-right: 18px; }
-  .top-actions { gap: 8px; }
-  .tabs { gap: 9px; }
-  .tabs button { font-size: 19px; }
-}
-@media (max-width: 400px) {
-  .top .icon-btn { width: 40px; height: 40px; }
-  .top .avatar { width: 42px; height: 42px; }
-  .avatars.is-stack .avatar + .avatar { margin-left: -22px; }
-}
-@media (max-width: 350px) { .tabs { gap: 7px; } .tabs button { font-size: 16px; } }
 .shelf-item.is-focused .grid-cover { outline: 3px solid var(--ink); outline-offset: 3px; }
 .loc-tools { padding: 12px 22px 0; }
 .loc-chips { padding-top: 12px; }
@@ -502,3 +488,24 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 }
 .detail-shelf strong { color: var(--ink); }
 .detail-shelf:hover { background: #e7e7ea; }
+
+/* menu de páginas no topo */
+.page-menu { position: relative; }
+.page-menu-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 28px; line-height: 1.1; color: var(--ink); }
+.page-menu-chev { color: #a5a5aa; transition: transform .2s; margin-top: 3px; }
+.page-menu-chev.is-open { transform: rotate(180deg); }
+.page-menu-list {
+  position: absolute; top: calc(100% + 10px); left: -8px; z-index: 40; width: 270px;
+  background: #fff; border-radius: 18px; padding: 6px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 18px 40px -12px rgba(20, 25, 40, .35); border: 1px solid #f0f0f2;
+  animation: drop .18s ease;
+}
+.page-menu-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; text-align: left; }
+.page-menu-item:hover { background: var(--soft); }
+.page-menu-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: #555; }
+.page-menu-item.is-on .page-menu-icon { background: var(--ink); color: #fff; }
+.page-menu-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.page-menu-text strong { font-size: 15px; font-weight: 600; color: var(--ink); }
+.page-menu-text small { font-size: 12px; color: var(--muted); }
+.page-menu-check { color: var(--ink); display: grid; }
+@media (max-width: 380px) { .page-menu-btn { font-size: 24px; } }

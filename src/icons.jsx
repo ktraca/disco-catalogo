@@ -45,3 +45,6 @@ export const IconPause = ({ size = 14 }) => (
 export const IconPin = ({ size = 16 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} {...s} strokeWidth="2"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
 );
+export const IconPeople = ({ size = 20 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} {...s} strokeWidth="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></svg>
+);
