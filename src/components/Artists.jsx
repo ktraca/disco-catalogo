@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Cover from './Cover.jsx';
+import { CoverDots } from '../nichoCores.jsx';
 import ArtistPhoto from './ArtistPhoto.jsx';
 import { IconSearch, IconClose } from '../icons.jsx';
 
@@ -76,6 +77,7 @@ export default function Artists({ groups, onOpenArtist, onOpenRelease }) {
             {g.items.map((it) => (
               <button key={it.id} className="artist-row-item" onClick={() => onOpenRelease(it, g.items)} title={`${it.title}${it.year ? ` (${it.year})` : ''}`}>
                 <Cover src={it.cover || it.thumb} alt={it.title} />
+                <CoverDots item={it} />
               </button>
             ))}
           </div>

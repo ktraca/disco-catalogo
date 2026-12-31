@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import Carousel from './Carousel.jsx';
 import Dots from './Dots.jsx';
 import Cover from './Cover.jsx';
+import { CoverDots, NichoDot } from '../nichoCores.jsx';
 import { NICHOS } from '../nichos.js';
 import { IconSearch, IconClose, IconStar } from '../icons.jsx';
 
@@ -24,6 +25,7 @@ function ShelfCard({ item, isFav, onOpen, focused }) {
     <button data-key={item.instanceId} className={`grid-item shelf-item ${item.missing ? 'is-missing' : ''} ${focused ? 'is-focused' : ''}`} onClick={() => !item.missing && onOpen(item)} title={item.missing ? 'Não encontrei este disco no Discogs' : undefined}>
       <span className="grid-cover">
         <Cover src={item.cover || item.thumb} alt={item.title} />
+        <CoverDots item={item} />
         {r && <span className="shelf-pos">{r.ordem}</span>}
         {isFav && <span className="fav-badge"><IconStar filled size={13} /></span>}
       </span>
@@ -33,7 +35,7 @@ function ShelfCard({ item, isFav, onOpen, focused }) {
   );
 }
 
-export default function Localizar({ shelf, view, nicho, setNicho, query, setQuery, index, setIndex, onOpen, favs, focus }) {
+export default function Localizar({ shelf, view, nicho, setNicho, query, setQuery, index, setIndex, onOpen, favs, focus, onEditCores }) {
   const { rows, extras } = shelf;
 
   const q = norm(query.trim());
@@ -94,10 +96,13 @@ export default function Localizar({ shelf, view, nicho, setNicho, query, setQuer
         </label>
       </div>
       <nav className="chips loc-chips" aria-label="Nichos">
+        <button className="cores-btn" onClick={() => onEditCores(typeof nicho === 'number' ? nicho : null)}>
+          <span className="cores-btn-dots">{NICHOS.map((n) => <NichoDot key={n.n} n={n.n} />)}</span> cores
+        </button>
         <button data-nicho="todos" className={`chip ${nicho === 'todos' ? 'is-on' : ''}`} onClick={() => setNicho('todos')}>todos</button>
         {NICHOS.map((n) => (
           <button key={n.n} data-nicho={n.n} className={`chip ${nicho === n.n ? 'is-on' : ''}`} onClick={() => setNicho(n.n)} title={n.label}>
-            nicho {n.n} <span className="chip-n">{counts[n.n] || 0}</span>
+            <NichoDot n={n.n} /> nicho {n.n} <span className="chip-n">{counts[n.n] || 0}</span>
           </button>
         ))}
         {extras.length > 0 && (
@@ -122,7 +127,7 @@ export default function Localizar({ shelf, view, nicho, setNicho, query, setQuer
             <div className="loc-where">
               {current.shelf ? (
                 <>
-                  <span className="loc-where-n">Nicho {current.shelf.nicho}</span>
+                  <button className="loc-where-n nicho-nome" onClick={() => onEditCores(current.shelf.nicho)} title="Mudar a cor do nicho"><NichoDot n={current.shelf.nicho} />Nicho {current.shelf.nicho}</button>
                   <span>{current.shelf.secao} · {current.shelf.ordem}º de {counts[current.shelf.nicho]}</span>
                 </>
               ) : <span>Fora da planilha</span>}
@@ -139,7 +144,7 @@ export default function Localizar({ shelf, view, nicho, setNicho, query, setQuer
         {view === 'grid' && sections.map((n) => (
           <div key={n.nicho} className="loc-nicho">
             <header className="loc-nicho-head">
-              <h2 className="display">Nicho {n.nicho}</h2>
+              <h2 className="display"><button className="nicho-nome" onClick={() => onEditCores(n.nicho)} title="Mudar a cor do nicho"><NichoDot n={n.nicho} />Nicho {n.nicho}</button></h2>
               <span className="count-pill">{n.secoes.reduce((a, s) => a + s.items.length, 0)} discos</span>
             </header>
             {n.secoes.map((s) => (

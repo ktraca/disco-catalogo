@@ -1,6 +1,7 @@
 // Dados pessoais sincronizados num Redis gratuito (Upstash, ativado pelo Marketplace da Vercel):
 //   ?key=favoritos  lista de ids de discos favoritos
 //   ?key=generos    gêneros próprios { tags: { idDoDisco: [gêneros] }, custom: [gêneros criados] }
+//   ?key=nichos     cor do adesivo de cada nicho { 1: '#rrggbb', … }
 // Sem as variáveis abaixo, responde { enabled: false } e o app guarda só no aparelho.
 //   KV_REST_API_URL + KV_REST_API_TOKEN  (nomes criados pela integração da Vercel)
 //   ou UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
@@ -43,9 +44,17 @@ function cleanGenres(v) {
   return { tags, custom: cleanNames(v.custom, 500) };
 }
 
+function cleanColors(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return Object.fromEntries(
+    Object.entries(v).filter(([n, cor]) => /^\d{1,3}$/.test(n) && /^#[0-9a-f]{6}$/i.test(cor)).slice(0, 100)
+  );
+}
+
 const KEYS = {
   favoritos: { redisKey: 'disco:favoritos', empty: [], clean: cleanIds },
   generos: { redisKey: 'disco:generos', empty: { tags: {}, custom: [] }, clean: cleanGenres },
+  nichos: { redisKey: 'disco:nichos', empty: {}, clean: cleanColors },
 };
 
 export async function favoritesRequest({ method, body, headers = {}, query = {} }, env = process.env) {

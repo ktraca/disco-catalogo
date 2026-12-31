@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadSpotify, matchTracks } from '../spotify.js';
 import { useSwipe } from '../useSwipe.js';
 import Cover from './Cover.jsx';
+import { CoverDots, NichoDot } from '../nichoCores.jsx';
 import { loadRelease } from '../api.js';
-import { IconBack, IconStar, IconEdit, IconPlay, IconPause, IconPin } from '../icons.jsx';
+import { IconBack, IconStar, IconEdit, IconPlay, IconPause } from '../icons.jsx';
 
 function totalDuration(tracks) {
   let secs = 0;
@@ -75,6 +76,7 @@ export default function Detail({ z, item, onClose, onPickGenre, shelf, onLocate,
         <div key={item.id} className={`detail-body ${dir ? `slide-${dir}` : ''}`}>
         <div className="detail-cover">
           <Cover src={rel?.image || item.cover} alt={item.title} eager />
+          <CoverDots item={item} />
         </div>
         <h2 className="display detail-title">{item.title}</h2>
         {onOpenArtist && item.artists?.some((x) => x.id && x.id !== 194) ? (
@@ -88,7 +90,7 @@ export default function Detail({ z, item, onClose, onPickGenre, shelf, onLocate,
         </p>
         {shelf?.length > 0 && (
           <button className="detail-shelf" onClick={() => onLocate?.(shelf[0])} title="Ver na estante">
-            <IconPin size={14} />
+            <NichoDot n={shelf[0].nicho} />
             <span>
               <strong>Nicho {shelf[0].nicho}</strong> · {shelf[0].secao} · {shelf.map((r) => `${r.ordem}º`).join(' e ')} {shelf.length > 1 ? 'discos' : 'disco'}
             </span>

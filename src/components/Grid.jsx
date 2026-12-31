@@ -1,4 +1,5 @@
 import Cover from './Cover.jsx';
+import { CoverDots } from '../nichoCores.jsx';
 import { IconStar, IconCheck } from '../icons.jsx';
 import { useLongPress } from '../useLongPress.js';
 
@@ -16,6 +17,7 @@ function GridItem({ item, isFav, selecting, selected, onOpen, onToggle, onLongPr
     >
       <span className="grid-cover">
         <Cover src={item.cover || item.thumb} alt={item.title} />
+        <CoverDots item={item} />
         {selecting ? (
           <span className="sel-mark">{selected ? <IconCheck /> : null}</span>
         ) : (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Cover from './Cover.jsx';
+import { CoverDots } from '../nichoCores.jsx';
 import { IconStar } from '../icons.jsx';
 
 // Carrossel em leque: a capa atual na frente, as vizinhas inclinadas atrás.
@@ -143,6 +144,7 @@ export default function Carousel({ items, index, setIndex, onOpen, favs, onLongP
             }}
           >
             <Cover src={item.cover} alt={`${item.title} — ${item.artist}`} eager={ad < 2} />
+            <CoverDots item={item} />
             {favs?.has(item.id) && <span className="fav-badge fav-badge--lg"><IconStar filled size={16} /></span>}
           </div>
         );

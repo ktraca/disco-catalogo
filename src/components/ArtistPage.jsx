@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Cover from './Cover.jsx';
+import { CoverDots } from '../nichoCores.jsx';
 import ArtistPhoto from './ArtistPhoto.jsx';
 import { cachedArtist, cleanBio } from '../api.js';
 import { discos } from './Artists.jsx';
@@ -19,6 +20,7 @@ function AlbumCard({ it, selecting, selected, isFav, onOpen, onToggle, onLongPre
     >
       <span className="album-cover">
         <Cover src={it.cover || it.thumb} alt={it.title} />
+        <CoverDots item={it} />
         {selecting ? (
           <span className="sel-mark">{selected ? <IconCheck /> : null}</span>
         ) : (
