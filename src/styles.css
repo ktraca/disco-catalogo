@@ -474,7 +474,7 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .loc-note { font-size: 12px; color: var(--muted); margin: 6px 0 14px; }
 .loc-note--end { text-align: center; margin: 30px 0 0; }
 .shelf-pos {
-  position: absolute; left: 6px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px;
+  position: absolute; left: 6px; bottom: 6px; min-width: 24px; height: 24px; padding: 0 6px;
   display: grid; place-items: center; background: rgba(20, 20, 24, .78); color: #fff;
   font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
@@ -515,10 +515,10 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
   flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .18);
 }
-.cover-dots { position: absolute; right: 5%; bottom: 5%; width: 100%; display: flex; justify-content: flex-end; gap: 2.5%; pointer-events: none; }
+.cover-dots { position: absolute; left: 4%; top: 4%; width: 100%; display: flex; gap: 2.5%; pointer-events: none; }
 .cover-dot {
-  width: 9%; min-width: 11px; aspect-ratio: 1; border-radius: 50%;
-  box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0, 0, 0, .22), 0 2px 5px rgba(0, 0, 0, .3);
+  width: 4.5%; width: round(4.5%, 1px); min-width: 6px; aspect-ratio: 1; border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff, 0 0 0 1.75px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .3);
 }
 .artist-row-item { position: relative; }
 .grid-item:hover .cover-dots { transform: translateY(-2px); }
