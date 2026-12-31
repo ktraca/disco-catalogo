@@ -11,6 +11,8 @@ import ArtistPage from './components/ArtistPage.jsx';
 import Localizar from './components/Localizar.jsx';
 import PageMenu from './components/PageMenu.jsx';
 import { placeOnShelf } from './nichos.js';
+import { NichoCoresProvider, useNichoCores } from './nichoCores.jsx';
+import CoresSheet from './components/CoresSheet.jsx';
 
 // rotas simples pelo endereço: #/artistas, #/artistas/<id> e #/localizar
 const extraGenreEarly = (genre, counts) => !['todos', 'favoritos', 'sem-genero'].includes(genre) && !counts.has(genre);
@@ -69,6 +71,7 @@ export default function App() {
     else { setPlaying(t); setPlayState({ paused: false }); }
   };
   const myGenres = useMyGenres();
+  const { corDe, setCor } = useNichoCores();
   const tagsOf = myGenres.tagsOf;
   const top = nav.stack[nav.stack.length - 1];
   const sheetOpen = top?.type === 'sort';
@@ -264,6 +267,7 @@ export default function App() {
   const activeFilters = (decade != null ? 1 : 0) + (sort !== 'added' ? 1 : 0);
 
   return (
+    <NichoCoresProvider corDe={corDe} byId={shelf?.byId}>
     <div className="app-bg">
       <main className={`phone ${playing ? 'has-player' : ''}`}>
         <header className="top">
@@ -332,6 +336,7 @@ export default function App() {
                 focus={locFocus}
                 index={locIndex}
                 setIndex={setLocIndex}
+                onEditCores={(nicho) => nav.push({ type: 'cores', nicho })}
                 onOpen={setOpen}
                 favs={favs}
               />
@@ -532,6 +537,9 @@ export default function App() {
               />
             );
           }
+          if (entry.type === 'cores') {
+            return <CoresSheet key={i} z={z} initial={entry.nicho} corDe={corDe} setCor={setCor} onClose={() => nav.closeAt(i)} />;
+          }
           if (entry.type === 'genres') {
             return (
               <GenreSheet
@@ -575,5 +583,6 @@ export default function App() {
         )}
       </main>
     </div>
+    </NichoCoresProvider>
   );
 }

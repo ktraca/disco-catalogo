@@ -509,3 +509,42 @@ button.detail-artist:hover { color: var(--ink); text-decoration: underline; text
 .page-menu-text small { font-size: 12px; color: var(--muted); }
 .page-menu-check { color: var(--ink); display: grid; }
 @media (max-width: 380px) { .page-menu-btn { font-size: 24px; } }
+
+/* bolinhas de cor dos nichos (o adesivo colado na estante e na capa) */
+.nicho-dot {
+  flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .18);
+}
+.cover-dots { position: absolute; right: 5%; bottom: 5%; width: 100%; display: flex; justify-content: flex-end; gap: 2.5%; pointer-events: none; }
+.cover-dot {
+  width: 9%; min-width: 11px; aspect-ratio: 1; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0, 0, 0, .22), 0 2px 5px rgba(0, 0, 0, .3);
+}
+.artist-row-item { position: relative; }
+.grid-item:hover .cover-dots { transform: translateY(-2px); }
+.cover-dots { transition: transform .2s; }
+.loc-chips .chip { display: inline-flex; align-items: center; gap: 6px; }
+.loc-chips .chip-n { margin-left: 0; }
+.chip.is-on .nicho-dot { box-shadow: 0 0 0 1.5px #fff; }
+.nicho-nome { display: inline-flex; align-items: center; gap: 8px; }
+.loc-nicho-head .nicho-dot { width: 18px; height: 18px; }
+.cores-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border-radius: 17px; background: var(--soft); font-size: 14px; color: #444; white-space: nowrap; }
+.cores-btn-dots { display: inline-flex; }
+.cores-btn-dots .nicho-dot { box-shadow: 0 0 0 1.5px var(--soft); }
+.cores-btn-dots .nicho-dot + .nicho-dot { margin-left: -4px; }
+.cores-nichos { list-style: none; margin: 0 0 16px; padding: 0; }
+.cores-nichos button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; text-align: left; }
+.cores-nichos button.is-on { background: var(--soft); }
+.cores-nichos .nicho-dot { width: 22px; height: 22px; }
+.cores-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cores-text strong { font-size: 15px; font-weight: 600; }
+.cores-text small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cores-nome { flex: none; font-size: 12px; color: #6d6d72; }
+.paleta { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; justify-items: center; }
+.swatch { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .16); }
+.swatch.is-light { color: var(--ink); }
+.swatch.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+.outra-cor { display: inline-flex; align-items: center; gap: 10px; margin: 16px 0 4px; font-size: 14px; color: #555; cursor: pointer; }
+.outra-cor.is-on { color: var(--ink); font-weight: 600; }
+.outra-cor input { width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cores-aviso { margin: 6px 0 0; font-size: 12px; color: #a24a32; }

@@ -106,4 +106,6 @@ npm run dev                  # http://localhost:5173
 
 A página **Localizar** (no menu do título, no topo) mostra as duas coleções na estante, organizadas pelos quatro nichos e na ordem da planilha "Distribuição dos discos por nicho", em carrossel ou em grade (o mesmo botão da aba Discos troca a visualização). A busca diz em qual nicho e posição está um disco, e na tela de cada disco aparece o nicho dele; tocar nele abre a estante já naquele disco.
 
+Cada nicho tem uma **bolinha de cor**, a mesma do adesivo colado na estante e nos discos. Ela aparece ao lado do nome do nicho e no canto de baixo de todas as capas. Para mudar, toque em **cores** na página Localizar (ou no nome do nicho), escolha o nicho e a cor. As cores são sincronizadas junto com os favoritos.
+
 Os nichos ficam em `src/nichos.js`, copiados da planilha. Se a estante mudar, edite a lista ali na mesma ordem. Discos do Discogs que não estão na planilha aparecem em "fora da planilha".
